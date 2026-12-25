@@ -42,9 +42,8 @@ const TEACHER_CODE='SHERZOD-7591';
 const RANKS=[["Rookie",0],["Explorer",600],["Pathfinder",1500],["Doorbreaker",2500],["Legend",3500],["Master of Doors",4500]];
 const KIND=['Study day 1','Study day 2','Study day 3','Study day 4','Study day 5','Boss battle','Rest day'];
 const MOCK=[0,3,7,12];
-const IBRAT='https://www.youtube.com/channel/UCXWJUwy494Iekp_zXIEfSSg/search?query=';
 const yt=t=>'https://www.youtube.com/results?search_query='+encodeURIComponent('Kurzgesagt '+t);
-const gl=q=>IBRAT+encodeURIComponent(q);
+const gl=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent('Ibrat Farzandlari '+q);
 const A=(u,t)=>`<a class="vl" href="${u}" target="_blank" rel="noopener">${t}</a>`;
 let S;
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}S.done=S.done||{};S.rescue=S.rescue||{};S.mission=S.mission||{};S.letters=S.letters||{};S.scores=S.scores||{};S.careful=S.careful||{};S.warn=S.warn||[];S.remind=S.remind||'16:00';}
@@ -63,7 +62,7 @@ function tasks(d){const e=EP[Math.floor(d/7)],j=d%7;
   if(j<5) return [
     {k:'w',xp:5,h:'Words',t:'Learn today’s 4 words + 2 of your own'},
     {k:'v',xp:5,h:'Transcript',t:'25 minutes with Kurzgesagt',u:yt(e.vids[j%2][0]),ul:'▶ '+e.vids[j%2][0]},
-    {k:'g',xp:10,h:'Grammar · 20 min',t:e.G[j],u:gl(e.gq[j]),ul:'▶ Watch the lesson: Ibrat Farzandlari'},
+    {k:'g',xp:10,h:'Grammar · 20 min',t:e.G[j],u:gl(e.gq[j]),ul:'▶ Ibrat Farzandlari: '+e.gq[j]},
     {k:'r',xp:10,h:'Reading · 30 min',t:e.R[j]},
     {k:'l',xp:10,h:'Listening · 20 min',t:e.L[j]},
     {k:'x',xp:10,h:'Writing · 25 min',t:e.Wr[j]},
@@ -95,7 +94,7 @@ function rToday(){const c=cur();let d=view.day==null?c:view.day;const e=EP[Math.
   h+=`<div class="bar"><i style="width:${Math.round(dn/ts.length*100)}%"></i></div><p class="sm c">${dn} of ${ts.length} done${S.rescue[d]?' · rescue day':''}</p>`;
   h+='<ul class="tasks">'+ts.map(t=>`<li class="${isDone(d,t.k)?'ok':''}" data-d="${d}" data-k="${t.k}"><span class="cb"></span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u?A(t.u,esc(t.ul)):''}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`).join('')+'</ul>';
   if(j<6){const w=e.V.slice((j<5?j:5)*4,(j<5?j:5)*4+4);h+=`<div class="card"><h3>Today’s words</h3>${w.map(x=>`<p><b>${esc(x[0])}</b> ${esc(x[1])}</p>`).join('')}</div>`;}
-  if(j<5) h+=`<div class="card"><h3>Transcript videos</h3>${e.vids.map(v=>`<p>${A(yt(v[0]),'▶ '+esc(v[0]))} <span class="sm">(${v[1]} min)</span></p>`).join('')}<p class="sm">Tap a title to open it on YouTube. The video is the first result.</p></div><div class="card"><h3>Grammar focus: ${esc(e.gram)}</h3><p>${e.gx}</p><p>${A(gl(e.gq[j]),'▶ Today’s lesson on Ibrat Farzandlari')}</p></div>`;
+  if(j<5) h+=`<div class="card"><h3>Transcript videos</h3>${e.vids.map(v=>`<p>${A(yt(v[0]),'▶ '+esc(v[0]))} <span class="sm">(${v[1]} min)</span></p>`).join('')}<p class="sm">Tap a title to open it on YouTube. The video is the first result.</p></div><div class="card"><h3>Grammar focus: ${esc(e.gram)}</h3><p>${e.gx}</p><p>${A(gl(e.gq[j]),'▶ Ibrat Farzandlari: '+esc(e.gq[j]))}</p></div>`;
   if(j==3||j==4) h+=`<div class="card"><h3>Writing this week</h3><p><b>Situation:</b> ${esc(e.sit)}</p><p><b>Task 1.1</b> (about 50 words): write to a friend.</p><p><b>Task 1.2</b> (120–150 words): write to ${esc(e.who)}.</p>${n>2?`<p><b>Task 2</b> (180–200 words): ${esc(e.t2)}</p>`:''}</div>`;
   if(j==2||j==4) h+=`<div class="card"><h3>Speaking this week</h3><p><b>Part 1.2:</b> ${esc(e.p12)}</p><p><b>Part 2:</b> ${esc(e.p2[0])} ${e.p2[1].map(esc).join(' ')}</p><p><b>Part 3:</b> “${esc(e.p3[0])}”</p><table class="fa"><tr><th>For</th><th>Against</th></tr>${e.p3[1].map((x,i)=>`<tr><td>${esc(x)}</td><td>${esc(e.p3[2][i])}</td></tr>`).join('')}</table></div>`;
   if(j<6&&d<=c) h+=`<label class="resc"><input type="checkbox" data-rescue="${d}" ${S.rescue[d]?'checked':''}><span>Bad day? Mark it as a <b>30-minute rescue day</b> (10 min words, 10 reading, 10 transcript). It keeps your streak.</span></label>`;
