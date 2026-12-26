@@ -80,7 +80,7 @@ function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.cl
 // ================= TODAY =================
 const curDay=()=>Math.max(0,Math.min(planRow.days-1,dd(me.start_date,todayUZ())));
 function tasks(d){const e=plan.eps[Math.floor(d/7)],j=d%7,weekly=plan.type=='weekly';if(!e)return[];
-  if(j<5){const vt=weekly?{h:T('tVideo')+' · 15 min',t:e.topic,u:yt(e.vq),ul:'▶ '+e.vq}:{h:'Transcript · 25 min',t:'Kurzgesagt',u:yt('Kurzgesagt '+e.vids[j%2][0]),ul:'▶ '+e.vids[j%2][0]};
+  if(j<5){const vt=!e.vids?{h:T('tVideo')+' · 15 min',t:e.topic,u:yt(e.vq),ul:'▶ '+e.vq}:{h:'Transcript · 25 min',t:'Kurzgesagt',u:yt('Kurzgesagt '+e.vids[j%e.vids.length][0]),ul:'▶ '+e.vids[j%e.vids.length][0]};
     return [{k:'w',xp:5,h:T('tWords'),t:T('tWordsT')},{k:'v',xp:5,...vt},
     {k:'g',xp:10,h:T('tGram'),t:e.G[j],u:yt('Ibrat Farzandlari '+((e.gq||[])[j]||e.gram)),ul:'▶ Ibrat Farzandlari: '+((e.gq||[])[j]||e.gram)},
     {k:'r',xp:10,h:T('tRead'),t:e.R[j],u:e.read,ul:e.read?'▶ British Council: '+T('readL'):''},
@@ -95,15 +95,23 @@ function rToday(){
   document.documentElement.style.setProperty('--pa',e.c[0]);document.documentElement.style.setProperty('--pb',e.c[1]);
   let h=statBar()+(me.blocked?`<div class="warn">${T('blocked')}</div>`:'')+`<div class="dnav"><button ${d<=0?'disabled':''} data-go="${d-1}">‹</button><div><b>${T('day')} ${d+1} ${T('of')} ${planRow.days}</b><small>${esc(planRow.title)} · ${T('week')} ${n+1} · ${j<5?T('studyDay'):j==5?T('boss'):T('rest')}</small></div><button ${d>=planRow.days-1?'disabled':''} data-go="${d+1}">›</button></div>`;
   if(d>c){h+=`<div class="lock">${ICON.lock}<h2>${T('locked')}</h2><p>${T('opensIn')} <b>${d-c} ${d-c==1&&lang=='en'?'day':T('days')}</b></p><p class="muted">${T('noPeek')}</p></div>`;$('#main').innerHTML=h;bindToday();return}
-  h+= weekly?`<div class="hero" style="background:${e.c[0]}"><small>${T('week')} ${n+1} · ${esc(e.topic)}</small><h1>${esc(e.t)}</h1><span class="pill" style="background:${e.c[1]}">${esc(e.gram)}</span></div>`
+  const series=plan.type=='series';
+  h+= series?`<div class="hero img" style="background:${e.c[0]}"><div class="sc"><svg viewBox="0 60 794 300" preserveAspectRatio="xMidYMid slice">${e.scene||''}</svg></div><div class="ht"><small>Episode ${n+1} · ${esc(e.topic)}</small><h1>${esc(e.t)}</h1><small>${esc(e.log||'')}</small></div></div>`
+   : weekly?`<div class="hero" style="background:${e.c[0]}"><small>${T('week')} ${n+1} · ${esc(e.topic)}</small><h1>${esc(e.t)}</h1><span class="pill" style="background:${e.c[1]}">${esc(e.gram)}</span></div>`
      :`<div class="hero img" style="background:${e.c[0]}"><div class="sc"><svg viewBox="0 120 794 300" preserveAspectRatio="xMidYMid slice">${e.scene||''}</svg></div><div class="ht"><small>${esc(e.role)} · ${esc(e.feel)}</small><h1>${esc(e.t)}</h1></div></div>`;
-  if(!weekly&&j==0)h+=`<button class="cta" id="story">${T('readStory')} →</button>`;
+  if(!weekly&&!series&&j==0)h+=`<button class="cta" id="story">${T('readStory')} →</button>`;
   const ts=tasks(d), dn=ts.filter(t=>isDone(d,t.k)).length;
   h+=`<div class="bar"><i style="width:${Math.round(dn/ts.length*100)}%"></i></div><p class="muted c">${dn} / ${ts.length} ${T('done')}</p>`;
   h+='<ul class="tasks">'+ts.map(t=>`<li class="${isDone(d,t.k)?'ok':''}" data-d="${d}" data-k="${t.k}"><span class="cb"></span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`).join('')+'</ul>';
   if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card"><h3>${T('words')}</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}</p>`).join('')}</div>`;}
   if(j<5)h+=`<div class="card"><h3>${T('grammarFocus')}: ${esc(e.gram)}</h3><p>${e.gx||''}</p></div>`;
-  if(!weekly&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
+  if(e.vids&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
+  if(series){
+    if(j==0&&e.win)h+=`<div class="card"><h3>This episode you will…</h3>${e.win.map(x=>`<p>⭐ ${esc(x)}</p>`).join('')}</div>`;
+    if((j==2||j==4)&&e.cue)h+=`<div class="card"><h3>Speaking card</h3><p><b>${esc(e.cue[0])}</b></p>${e.cue[1].map(x=>`<p>• ${esc(x)}</p>`).join('')}<p class="muted">Think for 1 minute, then talk for 1–2 minutes. Record yourself.</p></div>`;
+    if((j==3||j==4)&&e.essay)h+=`<div class="card"><h3>Writing task: ${esc(e.essay[0])}</h3><p>${esc(e.essay[1])}</p></div>`;
+    if(j==1||j==6)h+=`<div class="card"><h3>Reading for fun</h3><p>📖 ${esc(e.story)}</p>${e.article?`<p>${A(yt(e.article),'▶ '+esc(e.article))}</p>`:''}</div>`;
+  }
   if(weekly&&n==plan.eps.length-1&&j==6)h+=`<div class="card"><p>${T('lvlUp')}</p></div>`;
   if(d==planRow.days-1)h+=`<div class="card"><p><b>${T('finished')}</b></p></div>`;
   h+=`<button class="cta2" id="share">${T('shareProgress')}</button>`;
