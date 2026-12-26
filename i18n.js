@@ -28,7 +28,8 @@ en: {
   addPlan:"Add an individual plan", planId:"Plan ID (e.g. safina)", planTitle:"Title", planSrc:"File (e.g. plans/safina.json)", planDays:"Days",
   addWord:"Add a word to block", ok:"Done!", error:"Something went wrong", slow:"Slow down: wait a minute.", sharedOk:"Shared with everyone!",
   progressTxt:"Day {d} of {p}: {n} tasks done today · 🔥 {s} · {x} XP", lvlUp:"Finished all 10 weeks? Change your level in your profile to start the next one.",
-  finished:"You finished the whole plan! Ask your teacher what comes next."
+  finished:"You finished the whole plan! Ask your teacher what comes next.",
+  findFriends:"Find friends", searchPeople:"Search by nickname…", noOne:"Nobody here yet.", mutual:"mutual friends", sameLevel:"same level", yourTeacher:"your teacher"
 },
 uz: {
   brand:"SherzodTeacher English", welcome:"Ingliz tilini har kuni ozgina o‘rganing. XP va tangalar to‘plang, ketma-ketlikni saqlang, do‘stlar bilan birga o‘sing.",
@@ -59,5 +60,6 @@ uz: {
   addPlan:"Shaxsiy reja qo‘shish", planId:"Reja ID (masalan, safina)", planTitle:"Nomi", planSrc:"Fayl (masalan, plans/safina.json)", planDays:"Kunlar",
   addWord:"Bloklanadigan so‘z qo‘shish", ok:"Tayyor!", error:"Xatolik yuz berdi", slow:"Sekinroq: bir daqiqa kuting.", sharedOk:"Hamma bilan ulashildi!",
   progressTxt:"{p}: {d}-kun, bugun {n} ta vazifa · 🔥 {s} · {x} XP", lvlUp:"10 haftani tugatdingizmi? Keyingisini boshlash uchun profilda darajani o‘zgartiring.",
-  finished:"Butun rejani tugatdingiz! Keyingi qadamni ustozingizdan so‘rang."
+  finished:"Butun rejani tugatdingiz! Keyingi qadamni ustozingizdan so‘rang.",
+  findFriends:"Do‘st topish", searchPeople:"Taxallus bo‘yicha qidirish…", noOne:"Hozircha hech kim yo‘q.", mutual:"umumiy do‘st", sameLevel:"bir xil daraja", yourTeacher:"ustozingiz"
 }};

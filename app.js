@@ -150,6 +150,7 @@ async function rRanks(){
   else if(rankMode=='friends'){const {data:f}=await sb.from('follows').select('following').eq('follower',me.id);const ids=[me.id,...(f||[]).map(x=>x.following)];
     const {data:ps}=await sb.from('profiles').select('id,nickname,avatar,level,streak,xp').in('id',ids).order('xp',{ascending:false});rows=(ps||[]).map(p=>({...p,score:p.xp}))}
   else{const {data:ps}=await sb.from('profiles').select('id,nickname,avatar,level,streak,xp').order('xp',{ascending:false}).limit(50);rows=(ps||[]).map(p=>({...p,score:p.xp}))}
+  if(rankMode=='friends'&&rows.length<=1){$('#rl').insertAdjacentHTML('afterend','<div id="ffbox"></div>');friendsCard($('#ffbox'))}
   $('#rl').innerHTML=rows.length?rows.map((p,i)=>`<button class="row ${p.id==me.id?'me':''}" data-u="${p.id}"><span class="rk">${i<3?['🥇','🥈','🥉'][i]:i+1}</span>${av(p.avatar,38)}<span class="nm"><b>${esc(p.nickname)}${p.id==me.id?` <small>(${T('you')})</small>`:''}</b><small>${p.level} · 🔥 ${p.streak}</small></span><span class="sc">${p.score.toLocaleString('en')} XP</span></button>`).join(''):`<p class="muted c">—</p>`;
   $$('[data-u]').forEach(b=>b.onclick=()=>openProfile(b.dataset.u));
 }
@@ -158,8 +159,9 @@ async function rRanks(){
 let feedMode='all';
 async function rFeed(){
   $('#main').innerHTML=`<h2 class="pt">${T('community')}</h2>${me.blocked?`<div class="warn">${T('blocked')}</div>`:`<div class="card comp"><textarea id="pt" maxlength="600" placeholder="${T('write')}"></textarea><div class="row2"><button class="chip" id="spr">📈 ${T('shareProgress')}</button><button class="cta sm" id="pb">${T('post')}</button></div></div>`}
-   <div class="seg wide">${[['all',T('everyone')],['following',T('following')]].map(([k,l])=>`<button data-m="${k}" class="${k==feedMode?'on':''}">${l}</button>`).join('')}</div><div id="fl"><p class="muted c">…</p></div>`;
+   <div id="ffbox"></div><div class="seg wide">${[['all',T('everyone')],['following',T('following')]].map(([k,l])=>`<button data-m="${k}" class="${k==feedMode?'on':''}">${l}</button>`).join('')}</div><div id="fl"><p class="muted c">…</p></div>`;
   $$('.seg button').forEach(b=>b.onclick=()=>{feedMode=b.dataset.m;rFeed()});
+  friendsCard($('#ffbox'));
   if(!me.blocked){$('#pb').onclick=async()=>{const v=$('#pt').value.trim();if(!v)return;const {error}=await sb.from('posts').insert({body:v});if(error)return err(error);rFeed()};
     $('#spr').onclick=async()=>{await shareProgress();rFeed()};}
   let q=sb.from('posts').select('*,profiles!posts_user_id_fkey(nickname,avatar,level),likes(count),comments(count)').order('created_at',{ascending:false}).limit(40);
@@ -210,7 +212,7 @@ async function rProfile(id){
   const cnt={};(tl||[]).forEach(r=>{const k=new Date(r.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});cnt[k]=(cnt[k]||0)+1});
   const cells=Array.from({length:28},(_,i)=>{const k=new Date(Date.now()-(27-i)*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});const v=cnt[k]||0;return `<i class="h${v==0?0:v<3?1:v<6?2:3}" title="${k}: ${v}"></i>`}).join('');
   let h=`<div class="pcard">${av(p.avatar,76)}<h2>${esc(p.nickname)}</h2><p class="muted">${p.level}${p.role=='admin'?' · '+T('teacher'):''}${p.blocked?' · ⛔':''}</p>${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}
-   <div class="fl2"><span><b>${(fr||[]).length}</b> ${T('followers')}</span><span><b>${(fg||[]).length}</b> ${T('followingN')}</span></div>
+   <div class="fl2"><button class="flb" id="flr"><b>${(fr||[]).length}</b> ${T('followers')}</button><button class="flb" id="flg"><b>${(fg||[]).length}</b> ${T('followingN')}</button></div>
    ${self?`<button class="cta2" id="edit">${T('editProfile')}</button>`:`<button class="${iFollow?'cta2':'cta'}" id="fol">${iFollow?T('unfollow'):T('follow')}</button>`}
    ${!self&&isAdmin?`<button class="chip" id="adm">🛡 ${T('teacher')}</button>`:''}</div>
    <div class="stats"><div><b>${p.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${p.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${p.streak}</b><small>${T('best')} ${p.best_streak}</small></div></div>
@@ -218,6 +220,8 @@ async function rProfile(id){
    <h3>${T('results')}</h3><div class="list">${(res||[]).map(r=>`<div class="row"><span class="nm"><b>${esc(r.title)}</b><small>${new Date(r.created_at).toLocaleDateString()}</small></span><span class="sc">${esc(r.score)}</span>${self||isAdmin?`<button class="ib" data-rd="${r.id}">×</button>`:''}</div>`).join('')||'<p class="muted">—</p>'}</div>
    ${self?`<div class="card"><h3>${T('addResult')}</h3><input id="rt" maxlength="60" placeholder="${T('resTitle')}"><input id="rs" maxlength="30" placeholder="${T('resScore')}"><button class="cta sm" id="ra">${T('add')}</button></div>`+settingsHtml():''}`;
   $('#main').innerHTML=h;
+  $('#flr').onclick=()=>peopleSheet(T('followers')+' · '+p.nickname,(fr||[]).map(x=>x.follower));
+  $('#flg').onclick=()=>peopleSheet(T('followingN')+' · '+p.nickname,(fg||[]).map(x=>x.following));
   if(self){$('#edit').onclick=editProfile;$('#ra').onclick=async()=>{const t=$('#rt').value.trim(),s=$('#rs').value.trim();if(!t||!s)return;const {error}=await sb.from('results').insert({title:t,score:s});if(error)return err(error);
       if(confirm(T('shareProgress')+'?'))await sb.from('posts').insert({body:`📝 ${t}: ${s}`,kind:'result'});rProfile(id)};bindSettings();}
   else{$('#fol').onclick=async()=>{const r=iFollow?await sb.from('follows').delete().eq('follower',me.id).eq('following',id):await sb.from('follows').insert({following:id});if(r.error)return err(r.error);rProfile(id)};
@@ -246,6 +250,43 @@ function bindSettings(){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SherzodTeacher//English//EN\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`],{type:'text/calendar'}));a.download='english-reminders.ics';document.body.appendChild(a);a.click();a.remove()};
   $('#so').onclick=async()=>{await sb.auth.signOut();me=null;plan=null;planRow=null;authScreen('in')};
 }
+
+
+// ================= PEOPLE =================
+async function myFollowing(){const {data}=await sb.from('follows').select('following').eq('follower',me.id);return new Set((data||[]).map(x=>x.following))}
+function personRow(p,following,why){return `<div class="row prow" data-u="${p.id}">${av(p.avatar,40)}<span class="nm"><b>${esc(p.nickname)}</b><small>${why||(p.level+' · 🔥 '+p.streak+' · '+p.xp+' XP')}</small></span>${p.id===me.id?'':`<button class="${following.has(p.id)?'chip':'cta sm'}" data-f="${p.id}">${following.has(p.id)?T('unfollow'):T('follow')}</button>`}</div>`}
+function bindPeople(root,following,after){
+  root.querySelectorAll('.prow').forEach(r=>r.onclick=ev=>{if(ev.target.closest('[data-f]'))return;closeSheet();openProfile(r.dataset.u)});
+  root.querySelectorAll('[data-f]').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();const id=b.dataset.f,on=following.has(id);b.disabled=true;
+    const r=on?await sb.from('follows').delete().eq('follower',me.id).eq('following',id):await sb.from('follows').insert({following:id});b.disabled=false;if(r.error)return err(r.error);
+    on?following.delete(id):following.add(id);b.className=on?'cta sm':'chip';b.textContent=on?T('follow'):T('unfollow');if(after)after()});}
+async function peopleSheet(title,ids){
+  const s=sheet(`<h3>${esc(title)}</h3><div class="list" id="pl"><p class="muted">…</p></div>`);
+  if(!ids.length){s.querySelector('#pl').innerHTML=`<p class="muted">${T('noOne')}</p>`;return}
+  const [{data},following]=await Promise.all([sb.from('profiles').select('id,nickname,avatar,level,streak,xp').in('id',ids.slice(0,300)),myFollowing()]);
+  s.querySelector('#pl').innerHTML=(data||[]).sort((a,b)=>b.xp-a.xp).map(p=>personRow(p,following)).join('');bindPeople(s,following);}
+async function suggestions(){
+  const following=await myFollowing();
+  const since=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  const [{data:ps},{data:fof}]=await Promise.all([
+    sb.from('profiles').select('id,nickname,avatar,level,streak,xp,last_active,role').order('last_active',{ascending:false,nullsFirst:false}).limit(300),
+    following.size?sb.from('follows').select('follower,following').in('follower',[...following]).limit(3000):{data:[]}]);
+  const mutual={};(fof||[]).forEach(f=>{if(f.following!==me.id&&!following.has(f.following))mutual[f.following]=(mutual[f.following]||0)+1});
+  const out=(ps||[]).filter(p=>p.id!==me.id&&!following.has(p.id)).map(p=>{let sc=0,why=[];
+    if(p.role=='admin'){sc+=50;why.push(T('yourTeacher'))}
+    if(mutual[p.id]){sc+=mutual[p.id]*4;why.push(mutual[p.id]+' '+(mutual[p.id]==1&&lang=='en'?'mutual friend':T('mutual')))}
+    if(p.level==me.level){sc+=3;why.push(T('sameLevel')+' '+p.level)}
+    if(p.last_active&&p.last_active>=since){sc+=2;if(p.streak>=3)why.push('🔥 '+p.streak)}
+    sc+=Math.min(p.xp,3000)/1000;return {p,sc,why:why.join(' · ')||p.level}}).sort((a,b)=>b.sc-a.sc).slice(0,10);
+  return {list:out,following}}
+async function friendsCard(box){
+  box.innerHTML=`<div class="card ff"><h3>👋 ${T('findFriends')}</h3><input id="fsq" placeholder="${T('searchPeople')}" autocapitalize="none"><div id="fsr" class="list"></div><div class="sugg" id="sug"><p class="muted">…</p></div></div>`;
+  const {list,following}=await suggestions();const sg=box.querySelector('#sug');
+  sg.innerHTML=list.length?list.map(({p,why})=>`<div class="sc1 prow" data-u="${p.id}">${av(p.avatar,52)}<b>${esc(p.nickname)}</b><small>${esc(why)}</small><button class="cta sm" data-f="${p.id}">${T('follow')}</button></div>`).join(''):`<p class="muted">${T('noOne')}</p>`;
+  bindPeople(sg,following);
+  let t;box.querySelector('#fsq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');t=setTimeout(async()=>{const r=box.querySelector('#fsr');if(q.length<2){r.innerHTML='';return}
+    const {data}=await sb.from('profiles').select('id,nickname,avatar,level,streak,xp').ilike('nickname','%'+q+'%').order('xp',{ascending:false}).limit(10);
+    r.innerHTML=(data||[]).map(p=>personRow(p,following)).join('')||`<p class="muted">${T('noOne')}</p>`;bindPeople(r,following)},300)};}
 
 // ================= NEWS =================
 async function newsBadge(){const {data}=await sb.from('news').select('id').order('id',{ascending:false}).limit(1);const last=data&&data[0]?data[0].id:0;
