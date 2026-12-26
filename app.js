@@ -55,7 +55,7 @@ function authScreen(mode){
       await boot();
     }finally{btn.disabled=false}};
 }
-function socials(){return `<div class="soc"><a href="https://instagram.com/sherzodteacher_uz" target="_blank" rel="noopener">${ICON.ig} sherzodteacher_uz</a><a href="https://t.me/sherzodteacher_uz" target="_blank" rel="noopener">${ICON.tg} sherzodteacher_uz</a></div>`}
+function socials(){return `<div class="socbar"><a class="ig" href="https://www.instagram.com/sherzodteacher_uz/" target="_blank" rel="noopener" aria-label="Instagram sherzodteacher_uz">${ICON.ig}<span>sherzodteacher_uz</span></a><a class="tg" href="https://t.me/sherzodteacher_uz" target="_blank" rel="noopener" aria-label="Telegram sherzodteacher_uz">${ICON.tg}<span>sherzodteacher_uz</span></a></div>`}
 
 // ================= BOOT =================
 async function loadMe(){const {data:{user}}=await sb.auth.getUser();if(!user)return null;
@@ -68,7 +68,7 @@ async function loadPlan(){
 async function boot(){
   try{if(!await loadMe())return authScreen('in');await loadPlan()}catch(e){console.error(e);return authScreen('in')}
   document.body.className='';
-  $('#app').innerHTML=`<header><div class="logo sm">ST<span>English</span></div><div class="hr"><button class="ib" id="thm" aria-label="theme">${dark?ICON.sun:ICON.moon}</button><button class="ib" id="bell" aria-label="news">${ICON.bell}<i id="nb"></i></button></div></header><main id="main"></main>
+  $('#app').innerHTML=`<header><div class="logo sm">ST<span>English</span></div><div class="hr"><button class="ib" id="thm" aria-label="theme">${dark?ICON.sun:ICON.moon}</button><button class="ib" id="bell" aria-label="news">${ICON.bell}<i id="nb"></i></button></div></header><main id="main"></main><footer class="sf">${socials()}</footer>
   <nav>${[['today',ICON.cal],['ranks',ICON.trophy],['community',ICON.chat],['profile',ICON.user]].concat(isAdmin?[['teacher',ICON.shield]]:[]).map(([k,i])=>`<button data-t="${k}">${i}<span>${T(k)}</span></button>`).join('')}</nav>`;
   $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   $('#thm').onclick=()=>{dark=!dark;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
@@ -235,7 +235,7 @@ function settingsHtml(){return `<div class="card"><h3>${T('settings')}</h3>
   <div class="setrow"><span>${T('theme')}</span><label class="sw"><input type="checkbox" id="dk" ${dark?'checked':''}><i></i></label></div>
   <div class="setrow col"><span>${T('reminder')}</span><small class="muted">${T('reminderT')}</small><div class="row2"><input type="time" id="rm" value="${ls.get('remind','17:00')}"><button class="cta sm" id="ics">${T('addCal')}</button></div></div>
   <div class="setrow col"><span>${T('install')}</span><small class="muted">${T('installT')}</small></div>
-  <button class="cta2" id="so">${T('signout')}</button></div>${socials()}`}
+  <button class="cta2" id="so">${T('signout')}</button></div>`}
 function bindSettings(){
   $$('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;ls.set('lang',lang);boot().then(()=>go('profile'))});
   $('#dk').onchange=e=>{dark=e.target.checked;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
@@ -302,8 +302,8 @@ const ICON={cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3
   chat:sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),shield:sv('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
   bell:sv('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'),moon:sv('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'),
   lock:sv('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
-  ig:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.2.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 4.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm5.2-9.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>',
-  tg:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.6 8.2l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9l11.3-4.4c.5-.2 1 .1.8.9z"/></svg>'};
+  ig:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.2.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 4.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm5.2-9.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>',
+  tg:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.6 8.2l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9l11.3-4.4c.5-.2 1 .1.8.9z"/></svg>'};
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&me){me=null;authScreen('in')}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&tab=='today'){loadMe().then(()=>rToday());newsBadge()}});
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
