@@ -106,12 +106,12 @@ function rToday(){
   if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card"><h3>${T('words')}</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}</p>`).join('')}</div>`;}
   if(j<5)h+=`<div class="card"><h3>${T('grammarFocus')}: ${esc(e.gram)}</h3><p>${e.gx||''}</p></div>`;
   if(e.vids&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
-  if(series){
-    if(j==0&&e.win)h+=`<div class="card"><h3>This episode you will…</h3>${e.win.map(x=>`<p>⭐ ${esc(x)}</p>`).join('')}</div>`;
-    if((j==2||j==4)&&e.cue)h+=`<div class="card"><h3>Speaking card</h3><p><b>${esc(e.cue[0])}</b></p>${e.cue[1].map(x=>`<p>• ${esc(x)}</p>`).join('')}<p class="muted">Think for 1 minute, then talk for 1–2 minutes. Record yourself.</p></div>`;
-    if((j==3||j==4)&&e.essay)h+=`<div class="card"><h3>Writing task: ${esc(e.essay[0])}</h3><p>${esc(e.essay[1])}</p></div>`;
-    if(j==1||j==6)h+=`<div class="card"><h3>Reading for fun</h3><p>📖 ${esc(e.story)}</p>${e.article?`<p>${A(yt(e.article),'▶ '+esc(e.article))}</p>`:''}</div>`;
-  }
+  if(series&&j==0&&e.win)h+=`<div class="card"><h3>This episode you will…</h3>${e.win.map(x=>`<p>⭐ ${esc(x)}</p>`).join('')}</div>`;
+  if((j==2||j==4)&&e.cue)h+=`<div class="card"><h3>Speaking card</h3><p><b>${esc(e.cue[0])}</b></p>${e.cue[1].map(x=>`<p>• ${esc(x)}</p>`).join('')}<p class="muted">Think for 1 minute, then talk for 1–2 minutes. Record yourself.</p></div>`;
+  if((j==1||j==2)&&e.t1)h+=`<div class="card"><h3>Writing Task 1 (150 words)</h3><p>${esc(e.t1)}</p></div>`;
+  if((j==3||j==4)&&e.essay)h+=`<div class="card"><h3>Writing task: ${esc(e.essay[0])}</h3><p>${esc(e.essay[1])}</p></div>`;
+  if((j==1||j==6)&&(series||e.readbook))h+=`<div class="card"><h3>Reading for fun</h3><p>📖 ${esc(series?e.story:e.readbook)}</p>${e.article?`<p>${A(yt(e.article),'▶ '+esc(e.article))}</p>`:''}</div>`;
+  if(j==6&&e.ted)h+=`<div class="card"><h3>TED talk of the week</h3><p>${A(yt('TED '+e.ted[0]+' '+e.ted[1]),'▶ '+esc(e.ted[0])+' · '+esc(e.ted[1]))}</p></div>`;
   if(weekly&&n==plan.eps.length-1&&j==6)h+=`<div class="card"><p>${T('lvlUp')}</p></div>`;
   if(d==planRow.days-1)h+=`<div class="card"><p><b>${T('finished')}</b></p></div>`;
   h+=`<button class="cta2" id="share">${T('shareProgress')}</button>`;
