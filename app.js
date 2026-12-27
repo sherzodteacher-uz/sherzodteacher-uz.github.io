@@ -83,8 +83,8 @@ function tasks(d){const e=plan.eps[Math.floor(d/7)],j=d%7,weekly=plan.type=='wee
   if(j<5){const vt=!e.vids?{h:T('tVideo')+' · 15 min',t:e.topic,u:yt(e.vq),ul:'▶ '+e.vq}:{h:'Transcript · 25 min',t:'Kurzgesagt',u:yt('Kurzgesagt '+e.vids[j%e.vids.length][0]),ul:'▶ '+e.vids[j%e.vids.length][0]};
     return [{k:'w',xp:5,h:T('tWords'),t:T('tWordsT')},{k:'v',xp:5,...vt},
     {k:'g',xp:10,h:T('tGram'),t:e.G[j],u:yt('Ibrat Farzandlari '+((e.gq||[])[j]||e.gram)),ul:'▶ Ibrat Farzandlari: '+((e.gq||[])[j]||e.gram)},
-    {k:'r',xp:10,h:T('tRead'),t:e.R[j],u:e.read,ul:e.read?'▶ British Council: '+T('readL'):''},
-    {k:'l',xp:10,h:T('tListen'),t:e.L[j],u:e.listen,ul:e.listen?'▶ British Council: '+T('listenL'):''},
+    {k:'r',xp:10,h:T('tRead'),t:e.R[j],...(/^https?:/.test(e.read||'')?{u:e.read,ul:'▶ British Council: '+T('readL')}:e.rq?{u:yt(e.rq[j]),ul:'▶ '+e.rq[j]}:{})},
+    {k:'l',xp:10,h:T('tListen'),t:e.L[j],...(/^https?:/.test(e.listen||'')?{u:e.listen,ul:'▶ British Council: '+T('listenL')}:{})},
     {k:'x',xp:10,h:T('tWrite'),t:e.Wr[j]},{k:'s',xp:10,h:T('tSpeak'),t:e.S[j]}];}
   if(j==5)return [{k:'b',xp:100,h:T('tBoss'),t:e.sat},{k:'w',xp:5,h:T('tWords'),t:T('tWordsT')},{k:'c',xp:20,h:T('tCareful'),t:T('tCarefulT')}];
   return [{k:'f',xp:0,h:T('tFilm'),t:e.movie},{k:'m',xp:0,h:T('tSong'),t:e.song[0]+' · '+e.song[1]},{k:'p',xp:0,h:T('tPlan'),t:T('tPlanT')}];}
