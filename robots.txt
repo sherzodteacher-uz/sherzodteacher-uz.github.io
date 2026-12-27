@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /guzaliya/
+Disallow: /plans/
+
+Sitemap: https://sherzodteacher-uz.github.io/sitemap.xml
