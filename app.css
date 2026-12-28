@@ -90,3 +90,8 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 9px;fo
 .qok{color:var(--ok)}.qno{color:var(--bad)}
 
 .words p{padding:6px 0;border-bottom:1px solid var(--line);margin:0}.words p:last-child{border:0}.uz{color:#1E7A4D;font-weight:700;font-size:14px}.dark .uz{color:#7FE0B0}
+
+.qb.ai{background:#E6E9FF;color:#2A2E8C}.dark .qb.ai{background:#232A55;color:#AFB8FF}
+.aw{min-height:180px;font-size:16px;line-height:1.5}.rec{display:flex;align-items:center;gap:12px;margin:8px 0}.rec .cta2{margin:0;width:auto;padding:12px 18px}
+.ans{background:var(--card);border-radius:12px;padding:12px 14px;white-space:pre-wrap;line-height:1.55}.tr{min-height:110px;color:var(--ink)}
+.fix{border-top:1px solid var(--line);padding:8px 0}.fix:first-of-type{border:0}.fix p{margin:2px 0}.fix s{color:var(--bad)}

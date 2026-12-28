@@ -17,7 +17,7 @@ const av=(a,s=40)=>{const i=Math.max(0,(parseInt(String(a).slice(1))||1)-1)%AV.l
 function ago(t){const s=(Date.now()-Date.parse(t))/1000;if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';return Math.floor(s/86400)+'d'}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600)}
 function sheet(h){const s=$('#sheet');s.innerHTML=`<div class="sh-bg"></div><div class="sh-box"><button class="sh-x" aria-label="close">×</button>${h}</div>`;s.classList.add('on');s.querySelector('.sh-bg').onclick=s.querySelector('.sh-x').onclick=closeSheet;return s}
-function closeSheet(){$('#sheet').classList.remove('on');$('#sheet').innerHTML=''}
+function closeSheet(){try{if(recog){recog.onend=null;recog.stop()}}catch(e){}$('#sheet').classList.remove('on');$('#sheet').innerHTML=''}
 function err(e){console.error(e);const m=(e&&(e.message||e.msg))||'';toast(/Slow down/.test(m)?T('slow'):m||T('error'))}
 function applyTheme(){document.documentElement.classList.toggle('dark',dark);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0E1222':'#1F2E5A'}
 applyTheme();
@@ -66,7 +66,7 @@ async function loadPlan(){
   const {data:tl}=await sb.from('task_log').select('day,key').eq('user_id',me.id).eq('plan_id',me.plan_id);
   done=new Set((tl||[]).map(x=>x.day+'|'+x.key));}
 async function boot(){
-  try{if(!await loadMe())return authScreen('in');await loadPlan()}catch(e){console.error(e);return authScreen('in')}
+  try{if(!await loadMe())return authScreen('in');await loadPlan();const {data:st}=await sb.from('app_settings').select('ai_enabled').eq('id',1).maybeSingle();AI_ON=!!(st&&st.ai_enabled)}catch(e){console.error(e);return authScreen('in')}
   document.body.className='';
   $('#app').innerHTML=`<header><div class="logo sm">ST<span>English</span></div><div class="hr"><button class="ib" id="thm" aria-label="theme">${dark?ICON.sun:ICON.moon}</button><button class="ib" id="bell" aria-label="news">${ICON.bell}<i id="nb"></i></button></div></header><main id="main"></main><footer class="sf">${socials()}</footer>
   <nav>${[['today',ICON.cal],['ranks',ICON.trophy],['community',ICON.chat],['profile',ICON.user]].concat(isAdmin?[['teacher',ICON.shield]]:[]).map(([k,i])=>`<button data-t="${k}">${i}<span>${T(k)}</span></button>`).join('')}</nav>`;
@@ -90,11 +90,14 @@ function tasks(d){const e=plan.eps[Math.floor(d/7)],j=d%7,weekly=plan.type=='wee
   if(j==5)return [{k:'b',xp:100,h:T('tBoss'),t:e.sat},{k:'w',xp:5,h:T('tWords'),t:T('tWordsT')},{k:'c',xp:20,h:T('tCareful'),t:T('tCarefulT')}];
   return [{k:'f',xp:0,h:T('tFilm'),t:e.movie},{k:'m',xp:0,h:T('tSong'),t:e.song[0]+' · '+e.song[1]},{k:'p',xp:0,h:T('tPlan'),t:T('tPlanT')}];}
 const isDone=(d,k)=>done.has(d+'|'+k);
-const QZ={}, QA={};
+const QZ={}, QA={}, AC={}; let AI_ON=false;
+const MINW={A1:{x:20,s:15},A2:{x:35,s:25},B1:{x:60,s:40},B2:{x:90,s:60}};
 async function loadQuiz(d){const e=plan.eps[Math.floor(d/7)];const key=planRow.id+'|'+d;
   if(!(key in QZ)){QZ[key]=null;if(e&&e.quiz){try{const r=await fetch(`plans/quiz/${planRow.id}/${d}.json`,{cache:'no-cache'});if(r.ok)QZ[key]=await r.json()}catch(x){}}}
+  if(AI_ON&&d%7<5){const {data}=await sb.from('ai_checks').select('id,kind,score,level_est,passed,created_at').eq('user_id',me.id).eq('plan_id',planRow.id).eq('day',d).order('created_at');AC[key]=data||[]}
   if(QZ[key]){const {data}=await sb.from('quiz_attempts').select('kind,score,total,passed,created_at').eq('user_id',me.id).eq('plan_id',planRow.id).eq('day',d).order('created_at');QA[key]=data||[]}
   return QZ[key]}
+function aiInfo(d,k){if(!AI_ON||!['x','s'].includes(k)||d%7>4)return null;const at=(AC[planRow.id+'|'+d]||[]).filter(a=>a.kind==k);return {tries:at.length,passed:at.some(a=>a.passed),last:at[at.length-1]}}
 function qInfo(d,k){const key=planRow.id+'|'+d,q=QZ[key];if(!q||!q[k])return null;const at=(QA[key]||[]).filter(a=>a.kind==k);
   return {q:q[k],tries:at.length,passed:at.some(a=>a.passed),best:at.reduce((m,a)=>Math.max(m,a.score),0),total:q[k].v[0].length}}
 function statBar(){return `<div class="stats"><div><b>${me.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${me.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${me.streak}</b><small>${T('streak')}</small></div></div>`}
@@ -113,7 +116,8 @@ function _rToday(){
   h+=`<div class="bar"><i style="width:${Math.round(dn/ts.length*100)}%"></i></div><p class="muted c">${dn} / ${ts.length} ${T('done')}</p>`;
   h+='<ul class="tasks">'+ts.map(t=>{const qi=qInfo(d,t.k);let qb='';if(qi){t={...t,u:null,t:t.k=='w'?(j==5?T('qReviewT'):T('qWordsT')):t.k=='r'?T('qReadT'):T('qListenT')};
       qb=qi.passed?`<span class="qb ok">✅ ${T('passed')}</span>`:qi.tries>=3?`<span class="qb no">🔒 ${T('noTries')}</span>`:`<span class="qb">📝 ${T('takeQuiz')} · ${T('need90')} · ${3-qi.tries} ${T('triesLeft')}</span>`}
-    return `<li class="${isDone(d,t.k)?'ok':''} ${qi?'qz':''}" data-d="${d}" data-k="${t.k}"><span class="cb">${qi&&!isDone(d,t.k)?'🔒':''}</span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}${qb}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`}).join('')+'</ul>';
+    const ai=aiInfo(d,t.k);if(ai){qb=ai.passed?`<span class="qb ok">✅ ${T('aiPassed')}</span>`:ai.tries>=3?`<span class="qb no">🔒 ${T('noTries')}</span>`:`<span class="qb ai">🤖 ${T('aiCheck')} · ${3-ai.tries} ${T('triesLeft')}</span>`}
+    return `<li class="${isDone(d,t.k)?'ok':''} ${qi||ai?'qz':''}" data-d="${d}" data-k="${t.k}"><span class="cb">${(qi||ai)&&!isDone(d,t.k)?'🔒':''}</span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}${qb}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`}).join('')+'</ul>';
   if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card words"><h3>${T('words')} (${ws.length})</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}${x[2]?`<br><span class="uz">🇺🇿 ${esc(x[2])}</span>`:''}</p>`).join('')}</div>`;}
   if(j<5)h+=`<div class="card"><h3>${T('grammarFocus')}: ${esc(e.gram)}</h3><p>${e.gx||''}</p></div>`;
   if(e.vids&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
@@ -130,7 +134,7 @@ function _rToday(){
 }
 function bindToday(){
   $$('[data-go]').forEach(b=>b.onclick=()=>{viewDay=+b.dataset.go;rToday();window.scrollTo(0,0)});
-  $$('li[data-k]').forEach(li=>li.onclick=async ev=>{if(ev.target.closest('a'))return;const d=+li.dataset.d,k=li.dataset.k;if(qInfo(d,k))return openQuiz(d,k);li.classList.toggle('ok');
+  $$('li[data-k]').forEach(li=>li.onclick=async ev=>{if(ev.target.closest('a'))return;const d=+li.dataset.d,k=li.dataset.k;if(qInfo(d,k))return openQuiz(d,k);if(aiInfo(d,k))return openAI(d,k);li.classList.toggle('ok');
     const {data,error}=await sb.rpc('toggle_task',{p_day:d,p_key:k});if(error){li.classList.toggle('ok');return err(error)}
     data.done?done.add(d+'|'+k):done.delete(d+'|'+k);await loadMe();rToday()});
   const s=$('#story');if(s)s.onclick=()=>openStory(Math.floor((viewDay==null?curDay():viewDay)/7));
@@ -178,6 +182,47 @@ function openQuiz(d,k){const qi=qInfo(d,k);if(!qi)return;
       ${!data.passed&&data.tries_left>0?`<button class="cta" id="again">${T('tryAgain')}</button>`:''}</div>`;
     s.querySelector('.sh-x').onclick=()=>{closeSheet();rToday()};const ag=s.querySelector('#again');if(ag)ag.onclick=()=>openQuiz(d,k);
     rToday()};
+}
+
+
+// ================= AI CHECK (writing & speaking) =================
+let recog=null;
+function aiFeedback(r){const c=r.corrections||[];return `<div class="qres ${r.passed?'ok':'no'}"><div class="big">${r.passed?'🎉':'💪'}</div><h3>${r.score}/10</h3>
+  <p><b>${T('aiLevel')}: ${esc(r.level)}</b> · ${T('aiTarget')}: ${esc(r.target||me.level)}</p><p>${r.passed?T('aiPassT'):r.flagged?T('aiFlagT'):T('aiFailT')}</p></div>
+  ${(r.strengths||[]).length?`<div class="card"><h3>👍 ${T('aiGood')}</h3>${r.strengths.map(x=>`<p>• ${esc(x)}</p>`).join('')}</div>`:''}
+  ${c.length?`<div class="card"><h3>✏️ ${T('aiFix')}</h3>${c.map(x=>`<div class="fix"><p><s>${esc(x.original)}</s></p><p>✅ <b>${esc(x.corrected)}</b></p><p class="muted">${esc(x.explanation)}</p></div>`).join('')}</div>`:''}
+  ${r.tip?`<div class="card"><h3>💡 ${T('aiTip')}</h3><p>${esc(r.tip)}</p>${r.tip_uz?`<p class="uz">🇺🇿 ${esc(r.tip_uz)}</p>`:''}</div>`:''}`}
+async function openAI(d,k){const ai=aiInfo(d,k);const t=tasks(d).find(x=>x.k==k);const e=plan.eps[Math.floor(d/7)],j=d%7;
+  if(ai.passed||ai.tries>=3){const {data}=await sb.from('ai_checks').select('*').eq('id',(ai.passed?(AC[planRow.id+'|'+d]||[]).filter(a=>a.kind==k&&a.passed).pop():ai.last).id).single();
+    const s=sheet(data?aiFeedback({...data.feedback,score:data.score,level:data.level_est,target:data.level_target,passed:data.passed})+`<div class="card"><h3>${T('aiYour')}</h3><p class="ans">${esc(data.response)}</p></div>`:'');return}
+  const min=(MINW[me.level]||MINW.B1)[k];
+  let extra='';if(k=='x'&&e.essay&&(j==3||j==4))extra=`<p><b>${esc(Array.isArray(e.essay)?e.essay[0]:'Task')}:</b> ${esc(Array.isArray(e.essay)?e.essay[1]:e.essay)}</p>`;
+  if(k=='s'&&e.cue&&(j==2||j==4))extra=`<p><b>${esc(e.cue[0])}</b></p>${e.cue[1].map(x=>`<p>• ${esc(x)}</p>`).join('')}`;
+  let h=`<h3>🤖 ${k=='x'?T('aiWrite'):T('aiSpeak')}</h3><div class="card"><p>${esc(t.t)}</p>${extra}</div><p class="muted">${T('aiRules').replace('{m}',min).replace('{t}',3-ai.tries)}</p>`;
+  if(k=='x')h+=`<textarea id="aw" class="aw" placeholder="${T('aiType')}"></textarea><p class="muted" id="wc">0 / ${min}</p>`;
+  else h+=`<div class="rec"><button class="cta2" id="rb">🎙️ ${T('aiRec')}</button><span id="rt" class="muted">0:00</span></div><div id="tr" class="ans tr">${T('aiSay')}</div><p class="muted" id="wc">0 / ${min}</p>`;
+  h+=`<button class="cta" id="as" disabled>${T('aiSend')}</button><p class="muted c" id="am"></p>`;
+  const s=sheet(h);let text='',secs=0,t0=0,timer=null,on=false,finalTxt='';
+  const upd=()=>{const n=text.trim().split(/\s+/).filter(Boolean).length;s.querySelector('#wc').textContent=`${n} / ${min}`;s.querySelector('#as').disabled=n<min||on};
+  if(k=='x'){const a=s.querySelector('#aw');a.oninput=()=>{text=a.value;upd()};a.onpaste=ev=>{ev.preventDefault();toast(T('aiNoPaste'))}}
+  else{const SR=window.SpeechRecognition||window.webkitSpeechRecognition,rb=s.querySelector('#rb');
+    if(!SR){s.querySelector('#tr').textContent=T('aiNoMic');rb.disabled=true}
+    else rb.onclick=()=>{if(on){on=false;try{recog.stop()}catch(x){}clearInterval(timer);rb.textContent='🎙️ '+T('aiRecAgain');upd();return}
+      finalTxt='';text='';secs=0;t0=Date.now();on=true;rb.textContent='⏹ '+T('aiStop');s.querySelector('#as').disabled=true;
+      timer=setInterval(()=>{secs=Math.round((Date.now()-t0)/1000);s.querySelector('#rt').textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')},500);
+      const start=()=>{recog=new SR();recog.lang='en-US';recog.continuous=true;recog.interimResults=true;
+        recog.onresult=ev=>{let interim='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)finalTxt+=r[0].transcript+' ';else interim+=r[0].transcript}
+          text=finalTxt+interim;s.querySelector('#tr').textContent=text||'…';upd()};
+        recog.onerror=ev=>{if(ev.error=='not-allowed'){on=false;clearInterval(timer);toast(T('aiMicDenied'))}};
+        recog.onend=()=>{if(on)try{start()}catch(x){}};recog.start()};
+      try{start()}catch(x){toast(T('aiNoMic'))}}}
+  s.querySelector('#as').onclick=async()=>{const b=s.querySelector('#as');b.disabled=true;s.querySelector('#am').textContent='⏳ '+T('aiWait');
+    const {data,error}=await sb.functions.invoke('check-answer',{body:{day:d,kind:k,text:text.trim(),seconds:secs}});
+    let r=data;if(error){try{r=await error.context.json()}catch(x){r={error:'server_error'}}}
+    if(r.error){b.disabled=false;s.querySelector('#am').textContent=T('aiErr_'+r.error)!=='aiErr_'+r.error?T('aiErr_'+r.error).replace('{m}',r.min||min):T('error');return}
+    delete QZ[planRow.id+'|'+d];await loadQuiz(d);if(r.passed){done.add(d+'|'+k);await loadMe()}
+    s.querySelector('.sh-box').innerHTML=`<button class="sh-x">×</button>`+aiFeedback(r)+(!r.passed&&r.tries_left>0?`<button class="cta" id="again">${T('tryAgain').split(' (')[0]} · ${r.tries_left} ${T('triesLeft')}</button>`:'');
+    s.querySelector('.sh-x').onclick=()=>{closeSheet();rToday()};const ag=s.querySelector('#again');if(ag)ag.onclick=()=>openAI(d,k);rToday()};
 }
 
 // ================= RANKS =================
@@ -357,12 +402,23 @@ async function openNews(){const {data}=await sb.from('news').select('*').order('
 // ================= TEACHER =================
 let tMode='students';
 async function rTeacher(){if(!isAdmin)return go('today');
-  $('#main').innerHTML=`<h2 class="pt">${T('teacher')}</h2><div class="seg wide sm">${['students','quizzes','reports','news','plans','badwords'].map(k=>`<button data-m="${k}" class="${k==tMode?'on':''}">${T(k)}</button>`).join('')}</div><div id="tb"><p class="muted c">…</p></div>`;
+  $('#main').innerHTML=`<h2 class="pt">${T('teacher')}</h2><div class="seg wide sm">${['students','quizzes','ai','reports','news','plans','badwords'].map(k=>`<button data-m="${k}" class="${k==tMode?'on':''}">${T(k)}</button>`).join('')}</div><div id="tb"><p class="muted c">…</p></div>`;
   $$('.seg button').forEach(b=>b.onclick=()=>{tMode=b.dataset.m;rTeacher()});const tb=$('#tb');
   if(tMode=='students'){const {data}=await sb.from('profiles').select('*').order('last_active',{ascending:false,nullsFirst:false}).limit(500);
     const draw=f=>{tb.querySelector('.list').innerHTML=(data||[]).filter(p=>p.nickname.includes(f)).map(p=>`<button class="row" data-a="${p.id}">${av(p.avatar,38)}<span class="nm"><b>${esc(p.nickname)}${p.blocked?' ⛔':''}</b><small>${p.level} · ${esc(p.plan_id)} · ${T('lastActive')}: ${p.last_active||T('never')}</small></span><span class="sc">${p.xp} XP<br><small>🔥${p.streak}</small></span></button>`).join('');
       tb.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>adminUser(data.find(x=>x.id==b.dataset.a)))};
     tb.innerHTML=`<input id="sq" placeholder="${T('search')}"><p class="muted">${(data||[]).length} ${T('students').toLowerCase()}</p><div class="list"></div>`;draw('');$('#sq').oninput=e=>draw(e.target.value.toLowerCase().trim());}
+  if(tMode=='ai'){const [{data:st},{data,error}]=await Promise.all([sb.from('app_settings').select('ai_enabled').eq('id',1).maybeSingle(),sb.from('ai_checks').select('*,profiles(nickname,avatar)').order('created_at',{ascending:false}).limit(100)]);if(error)return err(error);
+    const on=!!(st&&st.ai_enabled);
+    tb.innerHTML=`<div class="card"><div class="setrow"><span>🤖 ${T('aiSwitch')}</span><label class="sw"><input type="checkbox" id="aion" ${on?'checked':''}><i></i></label></div><p class="muted">${T('aiSwitchT')}</p><button class="cta2" id="aitest">${T('aiTest')}</button><p class="muted" id="aitr"></p></div>
+      <p class="muted">${T('aiLatest')}</p><div class="list">${(data||[]).map(a=>`<button class="row" data-ai="${a.id}"><span>${av(a.profiles&&a.profiles.avatar,34)}</span><span class="nm"><b>${esc(a.profiles&&a.profiles.nickname)}${a.flagged?' ⚠️':''}</b><small>${a.kind=='x'?T('tWrite').split(' ·')[0]:T('tSpeak').split(' ·')[0]} · ${T('day')} ${a.day+1} · ${a.words} ${T('aiWords')} · ${ago(a.created_at)}${a.overridden?' · ✋':''}</small></span><span class="sc ${a.passed?'qok':'qno'}">${a.score}/10<br><small>${esc(a.level_est||'')} ${a.passed?'✅':'❌'}</small></span></button>`).join('')||'<p class="muted">—</p>'}</div>`;
+    $('#aion').onchange=async ev=>{const {error}=await sb.rpc('admin_set_ai',{b:ev.target.checked});if(error){ev.target.checked=!ev.target.checked;return err(error)}AI_ON=ev.target.checked;for(const k in QZ)delete QZ[k];toast(T('ok'))};
+    $('#aitest').onclick=async()=>{$('#aitr').textContent='⏳';const {data,error}=await sb.functions.invoke('check-answer',{body:{test:true}});let r=data;if(error){try{r=await error.context.json()}catch(x){r={error:'server_error'}}}
+      $('#aitr').textContent=r&&r.ok?'✅ '+T('aiTestOk')+' ('+r.model+')':'❌ '+(r&&r.error=='not_configured'?T('aiNoKey'):(r&&(r.error||r.detail))||T('error'))};
+    tb.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{const a=data.find(x=>x.id==b.dataset.ai);const f=a.feedback||{};
+      const sh=sheet(`<h3>${esc(a.profiles&&a.profiles.nickname)} · ${T('day')} ${a.day+1}</h3>${a.flagged?`<div class="warn">⚠️ ${T('aiFlagged')}</div>`:''}<div class="card"><p class="muted">${esc(a.task)}</p></div><div class="card"><h3>${T('aiYour')} (${a.words} ${T('aiWords')}${a.seconds?', '+a.seconds+'s':''})</h3><p class="ans">${esc(a.response)}</p></div>`+aiFeedback({...f,score:a.score,level:a.level_est,target:a.level_target,passed:a.passed})+
+        `<div class="row2"><button class="cta sm" id="ovp">✅ ${T('aiMarkPass')}</button><button class="chip" id="ovf">❌ ${T('aiMarkFail')}</button></div>`);
+      const ov=async p=>{const {error}=await sb.rpc('admin_ai_override',{cid:a.id,p});if(error)return err(error);toast(T('ok'));closeSheet();rTeacher()};sh.querySelector('#ovp').onclick=()=>ov(true);sh.querySelector('#ovf').onclick=()=>ov(false)});}
   if(tMode=='quizzes'){const {data,error}=await sb.from('quiz_attempts').select('*,profiles(nickname,avatar)').order('created_at',{ascending:false}).limit(150);if(error)return err(error);
     const nm={w:T('tWords'),r:T('tRead').split(' ·')[0],l:T('tListen').split(' ·')[0]};
     tb.innerHTML=`<p class="muted">${T('lastAttempts')}</p><div class="list">${(data||[]).map(a=>`<div class="row"><span>${av(a.profiles&&a.profiles.avatar,34)}</span><span class="nm"><b>${esc(a.profiles&&a.profiles.nickname)}</b><small>${esc(a.plan_id)} · ${T('day')} ${a.day+1} · ${nm[a.kind]} · ${T('tryN')} ${a.variant+1} · ${ago(a.created_at)}</small></span><span class="sc ${a.passed?'qok':'qno'}">${a.score}/${a.total}<br><small>${a.passed?'✅':'❌'}</small></span></div>`).join('')||'<p class="muted">—</p>'}</div>`;}

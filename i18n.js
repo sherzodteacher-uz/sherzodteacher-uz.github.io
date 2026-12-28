@@ -34,6 +34,14 @@ en: {
   submit:"Check my answers", answerAll:"Answer every question to check.", passedT:"Great work! The task is ticked automatically and your XP is added.", failT:"You need {n} correct answers to pass. Study again and try once more: {t} tries left.",
   tryAgain:"Try again (new order)", qWordsT:"Learn today’s words, then pass the word quiz (90%)", qReviewT:"Weekly word review: 20 questions from this week (90%)", qReadT:"Read today’s text in the app and answer 5 questions (90%)", qListenT:"Listen to today’s recording and answer 5 questions (90%)",
   quizzes:"Quizzes", lastAttempts:"Latest quiz attempts from all students",
+  aiCheck:"AI check", aiPassed:"AI: passed", aiWrite:"Writing: AI check", aiSpeak:"Speaking: AI check", aiRules:"Write or say at least {m} words. AI checks it and gives feedback. Tries left today: {t}.",
+  aiType:"Write your answer here…", aiNoPaste:"Please type your own answer.", aiRec:"Start speaking", aiRecAgain:"Record again", aiStop:"Stop", aiSay:"Press the button and speak in English. Your words appear here.",
+  aiNoMic:"Speech recognition isn’t available. Please open the app in Chrome.", aiMicDenied:"Allow the microphone for this app in your phone settings.", aiSend:"Send for AI check", aiWait:"AI is checking your answer…",
+  aiLevel:"Your level in this answer", aiTarget:"target", aiPassT:"Well done! The task is ticked automatically.", aiFailT:"Not yet. Read the feedback, fix your mistakes and try again.", aiFlagT:"Your teacher will look at this answer.",
+  aiGood:"What you did well", aiFix:"Fix these", aiTip:"Tip", aiYour:"Your answer", aiWords:"words",
+  aiErr_too_short:"Too short: at least {m} words.", aiErr_no_tries:"No tries left for this task today.", aiErr_daily_limit:"Daily AI limit reached. Try tomorrow.", aiErr_disabled:"AI checking is switched off.", aiErr_not_configured:"AI checking isn’t set up yet.", aiErr_locked:"This day is still locked.", aiErr_ai_error:"The AI didn’t answer. Try again in a minute.", aiErr_server_error:"Something went wrong. Try again.",
+  ai:"AI", aiSwitch:"AI checks writing and speaking", aiSwitchT:"When ON, students can’t tick Writing and Speaking by hand: AI must pass them. Test the AI first.", aiTest:"Test the AI connection", aiTestOk:"AI is working", aiNoKey:"No AI key yet: add ANTHROPIC_API_KEY in Supabase.",
+  aiLatest:"Latest AI checks", aiFlagged:"The AI thinks this answer may show the student needs help. Please read it and talk to the student.", aiMarkPass:"Mark passed", aiMarkFail:"Mark failed",
   findFriends:"Find friends", searchPeople:"Search by nickname…", noOne:"Nobody here yet.", mutual:"mutual friends", sameLevel:"same level", yourTeacher:"your teacher"
 },
 uz: {
@@ -71,5 +79,13 @@ uz: {
   submit:"Javoblarni tekshirish", answerAll:"Tekshirish uchun barcha savollarga javob bering.", passedT:"Ajoyib! Vazifa avtomatik belgilandi va XP qo‘shildi.", failT:"O‘tish uchun {n} ta to‘g‘ri javob kerak. Qayta o‘rganib, yana urinib ko‘ring: {t} ta urinish qoldi.",
   tryAgain:"Qayta urinish (yangi tartib)", qWordsT:"Bugungi so‘zlarni o‘rganing va so‘z testidan o‘ting (90%)", qReviewT:"Haftalik takrorlash: shu haftadagi so‘zlardan 20 ta savol (90%)", qReadT:"Bugungi matnni ilovada o‘qing va 5 ta savolga javob bering (90%)", qListenT:"Bugungi yozuvni tinglang va 5 ta savolga javob bering (90%)",
   quizzes:"Testlar", lastAttempts:"Barcha o‘quvchilarning oxirgi urinishlari",
+  aiCheck:"AI tekshiruvi", aiPassed:"AI: o‘tdi", aiWrite:"Yozish: AI tekshiruvi", aiSpeak:"Gapirish: AI tekshiruvi", aiRules:"Kamida {m} ta so‘z yozing yoki gapiring. AI tekshirib, fikr bildiradi. Bugun qolgan urinishlar: {t}.",
+  aiType:"Javobingizni shu yerga yozing…", aiNoPaste:"Iltimos, javobni o‘zingiz yozing.", aiRec:"Gapirishni boshlash", aiRecAgain:"Qayta yozib olish", aiStop:"To‘xtatish", aiSay:"Tugmani bosing va inglizcha gapiring. So‘zlaringiz shu yerda chiqadi.",
+  aiNoMic:"Nutqni tanish imkoni yo‘q. Ilovani Chrome’da oching.", aiMicDenied:"Telefon sozlamalarida mikrofonga ruxsat bering.", aiSend:"AI tekshiruviga yuborish", aiWait:"AI javobingizni tekshirmoqda…",
+  aiLevel:"Bu javobdagi darajangiz", aiTarget:"maqsad", aiPassT:"Barakalla! Vazifa avtomatik belgilandi.", aiFailT:"Hali emas. Fikrlarni o‘qing, xatolarni tuzating va qayta urinib ko‘ring.", aiFlagT:"Bu javobni ustozingiz ko‘rib chiqadi.",
+  aiGood:"Yaxshi chiqqanlari", aiFix:"Tuzating", aiTip:"Maslahat", aiYour:"Sizning javobingiz", aiWords:"so‘z",
+  aiErr_too_short:"Juda qisqa: kamida {m} ta so‘z.", aiErr_no_tries:"Bugun bu vazifa uchun urinish qolmadi.", aiErr_daily_limit:"Kunlik AI limiti tugadi. Ertaga urinib ko‘ring.", aiErr_disabled:"AI tekshiruvi o‘chirilgan.", aiErr_not_configured:"AI tekshiruvi hali sozlanmagan.", aiErr_locked:"Bu kun hali yopiq.", aiErr_ai_error:"AI javob bermadi. Bir daqiqadan so‘ng qayta urinib ko‘ring.", aiErr_server_error:"Xatolik yuz berdi. Qayta urinib ko‘ring.",
+  ai:"AI", aiSwitch:"AI yozish va gapirishni tekshiradi", aiSwitchT:"YOQILGANDA o‘quvchilar Yozish va Gapirishni o‘zlari belgilay olmaydi: AI tekshiruvidan o‘tishi kerak. Avval AI ni sinab ko‘ring.", aiTest:"AI ulanishini sinash", aiTestOk:"AI ishlayapti", aiNoKey:"AI kaliti hali yo‘q: Supabase’da ANTHROPIC_API_KEY qo‘shing.",
+  aiLatest:"Oxirgi AI tekshiruvlari", aiFlagged:"AI fikricha, bu javobda o‘quvchi yordamga muhtoj bo‘lishi mumkin. Iltimos, o‘qib chiqing va o‘quvchi bilan gaplashing.", aiMarkPass:"O‘tdi deb belgilash", aiMarkFail:"O‘tmadi deb belgilash",
   findFriends:"Do‘st topish", searchPeople:"Taxallus bo‘yicha qidirish…", noOne:"Hozircha hech kim yo‘q.", mutual:"umumiy do‘st", sameLevel:"bir xil daraja", yourTeacher:"ustozingiz"
 }};
