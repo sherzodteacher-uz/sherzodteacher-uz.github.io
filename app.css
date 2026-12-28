@@ -88,3 +88,5 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 9px;fo
 .qo.on{border-color:var(--pa);background:#E8EDFB}.dark .qo.on{border-color:var(--acc);background:#2A3150}
 .qres{text-align:center;padding:30px 10px}.qres .big{font-size:60px}.qres h3{font-size:30px;margin:10px 0}.qres.ok h3{color:var(--ok)}.qres.no h3{color:var(--bad)}
 .qok{color:var(--ok)}.qno{color:var(--bad)}
+
+.words p{padding:6px 0;border-bottom:1px solid var(--line);margin:0}.words p:last-child{border:0}.uz{color:#1E7A4D;font-weight:700;font-size:14px}.dark .uz{color:#7FE0B0}

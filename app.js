@@ -114,7 +114,7 @@ function _rToday(){
   h+='<ul class="tasks">'+ts.map(t=>{const qi=qInfo(d,t.k);let qb='';if(qi){t={...t,u:null,t:t.k=='w'?(j==5?T('qReviewT'):T('qWordsT')):t.k=='r'?T('qReadT'):T('qListenT')};
       qb=qi.passed?`<span class="qb ok">✅ ${T('passed')}</span>`:qi.tries>=3?`<span class="qb no">🔒 ${T('noTries')}</span>`:`<span class="qb">📝 ${T('takeQuiz')} · ${T('need90')} · ${3-qi.tries} ${T('triesLeft')}</span>`}
     return `<li class="${isDone(d,t.k)?'ok':''} ${qi?'qz':''}" data-d="${d}" data-k="${t.k}"><span class="cb">${qi&&!isDone(d,t.k)?'🔒':''}</span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}${qb}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`}).join('')+'</ul>';
-  if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card"><h3>${T('words')}</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}</p>`).join('')}</div>`;}
+  if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card words"><h3>${T('words')} (${ws.length})</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}${x[2]?`<br><span class="uz">🇺🇿 ${esc(x[2])}</span>`:''}</p>`).join('')}</div>`;}
   if(j<5)h+=`<div class="card"><h3>${T('grammarFocus')}: ${esc(e.gram)}</h3><p>${e.gx||''}</p></div>`;
   if(e.vids&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
   if(series&&j==0&&e.win)h+=`<div class="card"><h3>This episode you will…</h3>${e.win.map(x=>`<p>⭐ ${esc(x)}</p>`).join('')}</div>`;
