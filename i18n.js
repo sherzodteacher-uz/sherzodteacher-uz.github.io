@@ -29,6 +29,11 @@ en: {
   addWord:"Add a word to block", ok:"Done!", error:"Something went wrong", slow:"Slow down: wait a minute.", sharedOk:"Shared with everyone!",
   progressTxt:"Day {d} of {p}: {n} tasks done today · 🔥 {s} · {x} XP", lvlUp:"Finished all 10 weeks? Change your level in your profile to start the next one.",
   finished:"You finished the whole plan! Ask your teacher what comes next.",
+  takeQuiz:"Take the quiz", need90:"pass mark 90%", triesLeft:"tries left", passed:"Passed", noTries:"No tries left today", noTriesT:"You used all 3 tries for this quiz today. Study the material again: tomorrow brings a new day.",
+  bestScore:"Best score", quizWords:"Word quiz", quizRead:"Reading quiz", quizListen:"Listening quiz", tryN:"Try", play:"Play the recording", plays:"Plays",
+  submit:"Check my answers", answerAll:"Answer every question to check.", passedT:"Great work! The task is ticked automatically and your XP is added.", failT:"You need {n} correct answers to pass. Study again and try once more: {t} tries left.",
+  tryAgain:"Try again (new order)", qWordsT:"Learn today’s words, then pass the word quiz (90%)", qReviewT:"Weekly word review: 20 questions from this week (90%)", qReadT:"Read today’s text in the app and answer 5 questions (90%)", qListenT:"Listen to today’s recording and answer 5 questions (90%)",
+  quizzes:"Quizzes", lastAttempts:"Latest quiz attempts from all students",
   findFriends:"Find friends", searchPeople:"Search by nickname…", noOne:"Nobody here yet.", mutual:"mutual friends", sameLevel:"same level", yourTeacher:"your teacher"
 },
 uz: {
@@ -61,5 +66,10 @@ uz: {
   addWord:"Bloklanadigan so‘z qo‘shish", ok:"Tayyor!", error:"Xatolik yuz berdi", slow:"Sekinroq: bir daqiqa kuting.", sharedOk:"Hamma bilan ulashildi!",
   progressTxt:"{p}: {d}-kun, bugun {n} ta vazifa · 🔥 {s} · {x} XP", lvlUp:"10 haftani tugatdingizmi? Keyingisini boshlash uchun profilda darajani o‘zgartiring.",
   finished:"Butun rejani tugatdingiz! Keyingi qadamni ustozingizdan so‘rang.",
+  takeQuiz:"Testni topshiring", need90:"o‘tish bali 90%", triesLeft:"urinish qoldi", passed:"O‘tdi", noTries:"Bugun urinish qolmadi", noTriesT:"Bugun bu test uchun 3 ta urinishni ishlatdingiz. Materialni qayta o‘rganing: ertaga yangi kun.",
+  bestScore:"Eng yaxshi natija", quizWords:"So‘z testi", quizRead:"O‘qish testi", quizListen:"Tinglash testi", tryN:"Urinish", play:"Yozuvni tinglash", plays:"Tinglandi",
+  submit:"Javoblarni tekshirish", answerAll:"Tekshirish uchun barcha savollarga javob bering.", passedT:"Ajoyib! Vazifa avtomatik belgilandi va XP qo‘shildi.", failT:"O‘tish uchun {n} ta to‘g‘ri javob kerak. Qayta o‘rganib, yana urinib ko‘ring: {t} ta urinish qoldi.",
+  tryAgain:"Qayta urinish (yangi tartib)", qWordsT:"Bugungi so‘zlarni o‘rganing va so‘z testidan o‘ting (90%)", qReviewT:"Haftalik takrorlash: shu haftadagi so‘zlardan 20 ta savol (90%)", qReadT:"Bugungi matnni ilovada o‘qing va 5 ta savolga javob bering (90%)", qListenT:"Bugungi yozuvni tinglang va 5 ta savolga javob bering (90%)",
+  quizzes:"Testlar", lastAttempts:"Barcha o‘quvchilarning oxirgi urinishlari",
   findFriends:"Do‘st topish", searchPeople:"Taxallus bo‘yicha qidirish…", noOne:"Hozircha hech kim yo‘q.", mutual:"umumiy do‘st", sameLevel:"bir xil daraja", yourTeacher:"ustozingiz"
 }};

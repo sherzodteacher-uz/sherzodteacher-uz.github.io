@@ -90,8 +90,16 @@ function tasks(d){const e=plan.eps[Math.floor(d/7)],j=d%7,weekly=plan.type=='wee
   if(j==5)return [{k:'b',xp:100,h:T('tBoss'),t:e.sat},{k:'w',xp:5,h:T('tWords'),t:T('tWordsT')},{k:'c',xp:20,h:T('tCareful'),t:T('tCarefulT')}];
   return [{k:'f',xp:0,h:T('tFilm'),t:e.movie},{k:'m',xp:0,h:T('tSong'),t:e.song[0]+' · '+e.song[1]},{k:'p',xp:0,h:T('tPlan'),t:T('tPlanT')}];}
 const isDone=(d,k)=>done.has(d+'|'+k);
+const QZ={}, QA={};
+async function loadQuiz(d){const e=plan.eps[Math.floor(d/7)];const key=planRow.id+'|'+d;
+  if(!(key in QZ)){QZ[key]=null;if(e&&e.quiz){try{const r=await fetch(`plans/quiz/${planRow.id}/${d}.json`,{cache:'no-cache'});if(r.ok)QZ[key]=await r.json()}catch(x){}}}
+  if(QZ[key]){const {data}=await sb.from('quiz_attempts').select('kind,score,total,passed,created_at').eq('user_id',me.id).eq('plan_id',planRow.id).eq('day',d).order('created_at');QA[key]=data||[]}
+  return QZ[key]}
+function qInfo(d,k){const key=planRow.id+'|'+d,q=QZ[key];if(!q||!q[k])return null;const at=(QA[key]||[]).filter(a=>a.kind==k);
+  return {q:q[k],tries:at.length,passed:at.some(a=>a.passed),best:at.reduce((m,a)=>Math.max(m,a.score),0),total:q[k].v[0].length}}
 function statBar(){return `<div class="stats"><div><b>${me.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${me.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${me.streak}</b><small>${T('streak')}</small></div></div>`}
-function rToday(){
+function rToday(){const c0=curDay(),d0=viewDay==null?c0:viewDay;if(d0<=c0&&!((planRow.id+'|'+d0) in QZ)){loadQuiz(d0).then(rToday);return}_rToday()}
+function _rToday(){
   const c=curDay(), d=viewDay==null?c:viewDay, n=Math.floor(d/7), e=plan.eps[n], j=d%7, weekly=plan.type=='weekly';
   document.documentElement.style.setProperty('--pa',e.c[0]);document.documentElement.style.setProperty('--pb',e.c[1]);
   let h=statBar()+(me.blocked?`<div class="warn">${T('blocked')}</div>`:'')+`<div class="dnav"><button ${d<=0?'disabled':''} data-go="${d-1}">‹</button><div><b>${T('day')} ${d+1} ${T('of')} ${planRow.days}</b><small>${esc(planRow.title)} · ${T('week')} ${n+1} · ${j<5?T('studyDay'):j==5?T('boss'):T('rest')}</small></div><button ${d>=planRow.days-1?'disabled':''} data-go="${d+1}">›</button></div>`;
@@ -103,7 +111,9 @@ function rToday(){
   if(!weekly&&!series&&j==0)h+=`<button class="cta" id="story">${T('readStory')} →</button>`;
   const ts=tasks(d), dn=ts.filter(t=>isDone(d,t.k)).length;
   h+=`<div class="bar"><i style="width:${Math.round(dn/ts.length*100)}%"></i></div><p class="muted c">${dn} / ${ts.length} ${T('done')}</p>`;
-  h+='<ul class="tasks">'+ts.map(t=>`<li class="${isDone(d,t.k)?'ok':''}" data-d="${d}" data-k="${t.k}"><span class="cb"></span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`).join('')+'</ul>';
+  h+='<ul class="tasks">'+ts.map(t=>{const qi=qInfo(d,t.k);let qb='';if(qi){t={...t,u:null,t:t.k=='w'?(j==5?T('qReviewT'):T('qWordsT')):t.k=='r'?T('qReadT'):T('qListenT')};
+      qb=qi.passed?`<span class="qb ok">✅ ${T('passed')}</span>`:qi.tries>=3?`<span class="qb no">🔒 ${T('noTries')}</span>`:`<span class="qb">📝 ${T('takeQuiz')} · ${T('need90')} · ${3-qi.tries} ${T('triesLeft')}</span>`}
+    return `<li class="${isDone(d,t.k)?'ok':''} ${qi?'qz':''}" data-d="${d}" data-k="${t.k}"><span class="cb">${qi&&!isDone(d,t.k)?'🔒':''}</span><div><b>${esc(t.h)}</b><p>${esc(t.t)}</p>${t.u&&t.ul?A(t.u,esc(t.ul)):''}${qb}</div>${t.xp?`<em>+${t.xp}</em>`:''}</li>`}).join('')+'</ul>';
   if(j<6){const w=e.wpd||4,s=(j<5?j:5)*w,ws=(e.V||[]).slice(s,s+w);if(ws.length)h+=`<div class="card"><h3>${T('words')}</h3>${ws.map(x=>`<p><b>${esc(x[0])}</b> — ${esc(x[1])}</p>`).join('')}</div>`;}
   if(j<5)h+=`<div class="card"><h3>${T('grammarFocus')}: ${esc(e.gram)}</h3><p>${e.gx||''}</p></div>`;
   if(e.vids&&j<5)h+=`<div class="card"><h3>${T('videos')}</h3>${e.vids.map(v=>`<p>${A(yt('Kurzgesagt '+v[0]),'▶ '+esc(v[0]))} <span class="muted">(${v[1]} min)</span></p>`).join('')}</div>`;
@@ -120,7 +130,7 @@ function rToday(){
 }
 function bindToday(){
   $$('[data-go]').forEach(b=>b.onclick=()=>{viewDay=+b.dataset.go;rToday();window.scrollTo(0,0)});
-  $$('li[data-k]').forEach(li=>li.onclick=async ev=>{if(ev.target.closest('a'))return;const d=+li.dataset.d,k=li.dataset.k;li.classList.toggle('ok');
+  $$('li[data-k]').forEach(li=>li.onclick=async ev=>{if(ev.target.closest('a'))return;const d=+li.dataset.d,k=li.dataset.k;if(qInfo(d,k))return openQuiz(d,k);li.classList.toggle('ok');
     const {data,error}=await sb.rpc('toggle_task',{p_day:d,p_key:k});if(error){li.classList.toggle('ok');return err(error)}
     data.done?done.add(d+'|'+k):done.delete(d+'|'+k);await loadMe();rToday()});
   const s=$('#story');if(s)s.onclick=()=>openStory(Math.floor((viewDay==null?curDay():viewDay)/7));
@@ -137,6 +147,37 @@ function openStory(i){const e=plan.eps[i];const ms=isDone(i*7,'M'),lt=isDone(i*7
   const tog=async k=>{const {data,error}=await sb.rpc('toggle_task',{p_day:i*7,p_key:k});if(error)return err(error);data.done?done.add(i*7+'|'+k):done.delete(i*7+'|'+k);await loadMe()};
   s.querySelector('#ms').onchange=()=>tog('M');
   const lb=s.querySelector('#lb');if(lb)lb.onclick=async()=>{const v=(s.querySelector('#let').value||'').trim().toUpperCase();if(v===e.letter){await tog('Q');openStory(i)}else s.querySelector('#lm').textContent=T('wrongLetter')};
+}
+
+
+// ================= QUIZZES =================
+function openQuiz(d,k){const qi=qInfo(d,k);if(!qi)return;
+  if(qi.passed)return sheet(`<div class="qres ok"><div class="big">✅</div><h3>${T('passed')}</h3><p>${T('bestScore')}: ${qi.best}/${qi.total}</p></div>`);
+  if(qi.tries>=3)return sheet(`<div class="qres no"><div class="big">🔒</div><h3>${T('noTries')}</h3><p>${T('noTriesT')}</p></div>`);
+  const qz=qi.q, qs=qz.v[qi.tries], pick=new Array(qs.length).fill(null); let plays=0;
+  const title=k=='w'?T('quizWords'):k=='r'?T('quizRead'):T('quizListen');
+  let h=`<h3>📝 ${title}</h3><p class="muted">${T('need90')}: ${qz.pass}/${qs.length} · ${T('tryN')} ${qi.tries+1}/3</p>`;
+  if(k=='r')h+=`<div class="rtext">${esc(qz.text).replace(/\n/g,'<br>')}</div>`;
+  if(k=='l')h+=`<div class="lplay"><button class="cta2" id="lp">▶ ${T('play')}</button><small class="muted" id="lpc">${T('plays')}: 0/3</small></div>`;
+  h+=qs.map((q,i)=>`<div class="qq"><p><b>${i+1}.</b> ${esc(q.q)}</p>${q.o.map((o,j)=>`<button class="qo" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join('')}</div>`).join('');
+  h+=`<button class="cta" id="qs" disabled>${T('submit')}</button><p class="muted c" id="qm">${T('answerAll')}</p>`;
+  const s=sheet(h);
+  s.querySelectorAll('.qo').forEach(b=>b.onclick=()=>{const i=+b.dataset.q;pick[i]=+b.dataset.o;s.querySelectorAll(`.qo[data-q="${i}"]`).forEach(x=>x.classList.toggle('on',x==b));
+    const all=pick.every(x=>x!==null);s.querySelector('#qs').disabled=!all;s.querySelector('#qm').textContent=all?'':T('answerAll')});
+  if(k=='l'){const lp=s.querySelector('#lp');
+    if(!('speechSynthesis' in window)){lp.outerHTML=`<div class="rtext">${esc(qz.audio)}</div>`}
+    else lp.onclick=()=>{if(plays>=3)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(qz.audio);u.lang='en-GB';u.rate=qz.rate||1;
+      const v=speechSynthesis.getVoices().find(v=>/^en(-|_)GB/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;
+      speechSynthesis.speak(u);plays++;s.querySelector('#lpc').textContent=`${T('plays')}: ${plays}/3`;if(plays>=3){lp.disabled=true}}}
+  s.querySelector('#qs').onclick=async()=>{const b=s.querySelector('#qs');b.disabled=true;try{speechSynthesis.cancel()}catch(e){}
+    const {data,error}=await sb.rpc('submit_quiz',{p_day:d,p_kind:k,p_answers:pick});if(error){b.disabled=false;return err(error)}
+    delete QZ[planRow.id+'|'+d];await loadQuiz(d);
+    if(data.passed){done.add(d+'|'+k);await loadMe()}
+    s.querySelector('.sh-box').innerHTML=`<button class="sh-x">×</button><div class="qres ${data.passed?'ok':'no'}"><div class="big">${data.passed?'🎉':'💪'}</div><h3>${data.score}/${data.total}</h3>
+      <p>${data.passed?T('passedT'):data.tries_left>0?T('failT').replace('{n}',data.need).replace('{t}',data.tries_left):T('noTriesT')}</p>
+      ${!data.passed&&data.tries_left>0?`<button class="cta" id="again">${T('tryAgain')}</button>`:''}</div>`;
+    s.querySelector('.sh-x').onclick=()=>{closeSheet();rToday()};const ag=s.querySelector('#again');if(ag)ag.onclick=()=>openQuiz(d,k);
+    rToday()};
 }
 
 // ================= RANKS =================
@@ -246,7 +287,9 @@ function addReminders(){const [hh,mm]=ls.get('remind','17:00').split(':');const 
       ev.push(`BEGIN:VEVENT\r\nUID:st-eng-${f}@sherzodteacher\r\nDTSTAMP:${f}T000000\r\nDTSTART:${f}T${hh}${mm}00\r\nDURATION:PT30M\r\nSUMMARY:English time! Open SherzodTeacher English\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:English time!\r\nTRIGGER:PT0M\r\nEND:VALARM\r\nEND:VEVENT`)}
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SherzodTeacher//English//EN\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`],{type:'text/calendar'}));a.download='english-reminders.ics';document.body.appendChild(a);a.click();a.remove();ls.set('remindSet:'+me.id,'1')}
 function reminderPrompt(){
-  if(!me||ls.get('remindSet:'+me.id,'')==='1'||window._rpShown)return;window._rpShown=true;
+  if(!me||ls.get('remindSet:'+me.id,'')==='1'||window._rpShown)return;
+  if($('#sheet').classList.contains('on')){setTimeout(reminderPrompt,4000);return}
+  window._rpShown=true;
   const s=sheet(`<div class="rp"><div class="rp-i">⏰</div>
    <h3>Har kuni eslatma o‘rnating!</h3><p>Har kuni bir xil vaqtda o‘qisangiz, natija tezroq bo‘ladi. Vaqtni tanlang va tugmani bosing: telefoningiz har kuni sizga eslatadi.</p>
    <h3 class="en">Set a daily reminder!</h3><p class="en">Studying at the same time every day works best. Pick a time and tap the button: your phone will remind you every day.</p>
@@ -314,12 +357,15 @@ async function openNews(){const {data}=await sb.from('news').select('*').order('
 // ================= TEACHER =================
 let tMode='students';
 async function rTeacher(){if(!isAdmin)return go('today');
-  $('#main').innerHTML=`<h2 class="pt">${T('teacher')}</h2><div class="seg wide sm">${['students','reports','news','plans','badwords'].map(k=>`<button data-m="${k}" class="${k==tMode?'on':''}">${T(k)}</button>`).join('')}</div><div id="tb"><p class="muted c">…</p></div>`;
+  $('#main').innerHTML=`<h2 class="pt">${T('teacher')}</h2><div class="seg wide sm">${['students','quizzes','reports','news','plans','badwords'].map(k=>`<button data-m="${k}" class="${k==tMode?'on':''}">${T(k)}</button>`).join('')}</div><div id="tb"><p class="muted c">…</p></div>`;
   $$('.seg button').forEach(b=>b.onclick=()=>{tMode=b.dataset.m;rTeacher()});const tb=$('#tb');
   if(tMode=='students'){const {data}=await sb.from('profiles').select('*').order('last_active',{ascending:false,nullsFirst:false}).limit(500);
     const draw=f=>{tb.querySelector('.list').innerHTML=(data||[]).filter(p=>p.nickname.includes(f)).map(p=>`<button class="row" data-a="${p.id}">${av(p.avatar,38)}<span class="nm"><b>${esc(p.nickname)}${p.blocked?' ⛔':''}</b><small>${p.level} · ${esc(p.plan_id)} · ${T('lastActive')}: ${p.last_active||T('never')}</small></span><span class="sc">${p.xp} XP<br><small>🔥${p.streak}</small></span></button>`).join('');
       tb.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>adminUser(data.find(x=>x.id==b.dataset.a)))};
     tb.innerHTML=`<input id="sq" placeholder="${T('search')}"><p class="muted">${(data||[]).length} ${T('students').toLowerCase()}</p><div class="list"></div>`;draw('');$('#sq').oninput=e=>draw(e.target.value.toLowerCase().trim());}
+  if(tMode=='quizzes'){const {data,error}=await sb.from('quiz_attempts').select('*,profiles(nickname,avatar)').order('created_at',{ascending:false}).limit(150);if(error)return err(error);
+    const nm={w:T('tWords'),r:T('tRead').split(' ·')[0],l:T('tListen').split(' ·')[0]};
+    tb.innerHTML=`<p class="muted">${T('lastAttempts')}</p><div class="list">${(data||[]).map(a=>`<div class="row"><span>${av(a.profiles&&a.profiles.avatar,34)}</span><span class="nm"><b>${esc(a.profiles&&a.profiles.nickname)}</b><small>${esc(a.plan_id)} · ${T('day')} ${a.day+1} · ${nm[a.kind]} · ${T('tryN')} ${a.variant+1} · ${ago(a.created_at)}</small></span><span class="sc ${a.passed?'qok':'qno'}">${a.score}/${a.total}<br><small>${a.passed?'✅':'❌'}</small></span></div>`).join('')||'<p class="muted">—</p>'}</div>`;}
   if(tMode=='reports'){const {data}=await sb.from('reports').select('*,profiles!reports_user_id_fkey(nickname)').eq('done',false).order('created_at',{ascending:false});
     const pid=(data||[]).filter(r=>r.target=='post').map(r=>+r.target_id),cid=(data||[]).filter(r=>r.target=='comment').map(r=>+r.target_id);
     const [{data:ps},{data:cs}]=await Promise.all([pid.length?sb.from('posts').select('id,body,user_id,hidden,profiles!posts_user_id_fkey(nickname)').in('id',pid):{data:[]},cid.length?sb.from('comments').select('id,body,user_id,hidden,profiles!comments_user_id_fkey(nickname)').in('id',cid):{data:[]}]);
@@ -343,6 +389,7 @@ async function rTeacher(){if(!isAdmin)return go('today');
 async function adminUser(p){const {data:pl}=await sb.from('plans').select('id,title').order('kind');
   const s=sheet(`<div class="pcard">${av(p.avatar,60)}<h2>${esc(p.nickname)}</h2><p class="muted">${p.level} · ${p.xp} XP · 🔥 ${p.streak} · ${T('lastActive')}: ${p.last_active||T('never')}</p></div>
    <label>${T('assignPlan')}<select id="ap">${(pl||[]).map(x=>`<option value="${x.id}" ${x.id==p.plan_id?'selected':''}>${esc(x.title)}</option>`).join('')}</select></label><button class="cta" id="apb">${T('assignPlan')}</button>
+   <h3>${T('quizzes')}</h3><div class="list" id="uqa"><p class="muted">…</p></div>
    <div class="row2 wrap"><button class="chip" id="gc">🪙 ${T('giveCoins')}</button><button class="chip" id="rp">🔑 ${T('resetPw')}</button><button class="chip" id="bl">${p.blocked?T('unblock'):'⛔ '+T('block')}</button><button class="chip" id="vp">👤 ${T('profile')}</button></div>`);
   const done_=async r=>{if(r.error)return err(r.error);toast(T('ok'));closeSheet();if(tab=='teacher')rTeacher()};
   s.querySelector('#apb').onclick=async()=>done_(await sb.rpc('admin_set_plan',{uid:p.id,p_plan:s.querySelector('#ap').value}));
@@ -350,6 +397,10 @@ async function adminUser(p){const {data:pl}=await sb.from('plans').select('id,ti
   s.querySelector('#rp').onclick=async()=>{const pw=prompt(T('newPw'));if(!pw)return;done_(await sb.rpc('admin_reset_password',{uid:p.id,newpass:pw}))};
   s.querySelector('#bl').onclick=async()=>done_(await sb.rpc('admin_block',{uid:p.id,b:!p.blocked}));
   s.querySelector('#vp').onclick=()=>{closeSheet();openProfile(p.id)};
+  const {data:qa}=await sb.from('quiz_attempts').select('*').eq('user_id',p.id).order('created_at',{ascending:false}).limit(30);
+  const nm={w:T('tWords'),r:T('tRead').split(' ·')[0],l:T('tListen').split(' ·')[0]};
+  const passed=(qa||[]).filter(a=>a.passed).length;
+  s.querySelector('#uqa').innerHTML=(qa||[]).length?`<p class="muted">${passed} ${T('passed').toLowerCase()} · ${(qa||[]).length-passed} ❌</p>`+qa.map(a=>`<div class="row"><span class="nm"><b>${T('day')} ${a.day+1} · ${nm[a.kind]}</b><small>${esc(a.plan_id)} · ${T('tryN')} ${a.variant+1} · ${ago(a.created_at)}</small></span><span class="sc ${a.passed?'qok':'qno'}">${a.score}/${a.total} ${a.passed?'✅':'❌'}</span></div>`).join(''):'<p class="muted">—</p>';
 }
 
 // ================= ICONS + START =================
