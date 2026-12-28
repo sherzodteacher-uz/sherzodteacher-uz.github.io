@@ -73,6 +73,7 @@ async function boot(){
   $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   $('#thm').onclick=()=>{dark=!dark;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
   $('#bell').onclick=openNews; newsBadge(); go(tab);
+  setTimeout(reminderPrompt,900);
 }
 function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));window.scrollTo(0,0);
   ({today:rToday,ranks:rRanks,community:rFeed,profile:()=>rProfile(me.id),teacher:rTeacher})[t]();}
@@ -240,14 +241,28 @@ function settingsHtml(){return `<div class="card"><h3>${T('settings')}</h3>
   <div class="setrow col"><span>${T('reminder')}</span><small class="muted">${T('reminderT')}</small><div class="row2"><input type="time" id="rm" value="${ls.get('remind','17:00')}"><button class="cta sm" id="ics">${T('addCal')}</button></div></div>
   <div class="setrow col"><span>${T('install')}</span><small class="muted">${T('installT')}</small></div>
   <button class="cta2" id="so">${T('signout')}</button></div>`}
+function addReminders(){const [hh,mm]=ls.get('remind','17:00').split(':');const p=n=>String(n).padStart(2,'0');const ev=[];
+    for(let i=0;i<90;i++){const d=new Date();d.setDate(d.getDate()+i);const f=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+      ev.push(`BEGIN:VEVENT\r\nUID:st-eng-${f}@sherzodteacher\r\nDTSTAMP:${f}T000000\r\nDTSTART:${f}T${hh}${mm}00\r\nDURATION:PT30M\r\nSUMMARY:English time! Open SherzodTeacher English\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:English time!\r\nTRIGGER:PT0M\r\nEND:VALARM\r\nEND:VEVENT`)}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SherzodTeacher//English//EN\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`],{type:'text/calendar'}));a.download='english-reminders.ics';document.body.appendChild(a);a.click();a.remove();ls.set('remindSet:'+me.id,'1')}
+function reminderPrompt(){
+  if(!me||ls.get('remindSet:'+me.id,'')==='1'||window._rpShown)return;window._rpShown=true;
+  const s=sheet(`<div class="rp"><div class="rp-i">⏰</div>
+   <h3>Har kuni eslatma o‘rnating!</h3><p>Har kuni bir xil vaqtda o‘qisangiz, natija tezroq bo‘ladi. Vaqtni tanlang va tugmani bosing: telefoningiz har kuni sizga eslatadi.</p>
+   <h3 class="en">Set a daily reminder!</h3><p class="en">Studying at the same time every day works best. Pick a time and tap the button: your phone will remind you every day.</p>
+   <input type="time" id="rpt" value="${ls.get('remind','17:00')}">
+   <button class="cta" id="rpa">📅 Eslatmalarni kalendarga qo‘shish<br><small>Add reminders to my calendar</small></button>
+   <div class="row2"><button class="link" id="rpl">Keyinroq · Later</button><button class="link" id="rpd">O‘rnatganman · I’ve already set it</button></div></div>`);
+  s.querySelector('#rpt').onchange=e=>ls.set('remind',e.target.value||'17:00');
+  s.querySelector('#rpa').onclick=()=>{ls.set('remind',s.querySelector('#rpt').value||'17:00');addReminders();closeSheet();toast('✅ '+T('ok'))};
+  s.querySelector('#rpl').onclick=closeSheet;
+  s.querySelector('#rpd').onclick=()=>{ls.set('remindSet:'+me.id,'1');closeSheet()};
+}
 function bindSettings(){
   $$('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;ls.set('lang',lang);boot().then(()=>go('profile'))});
   $('#dk').onchange=e=>{dark=e.target.checked;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
   $('#rm').onchange=e=>ls.set('remind',e.target.value||'17:00');
-  $('#ics').onclick=()=>{const [hh,mm]=ls.get('remind','17:00').split(':');const p=n=>String(n).padStart(2,'0');const ev=[];
-    for(let i=0;i<90;i++){const d=new Date();d.setDate(d.getDate()+i);const f=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
-      ev.push(`BEGIN:VEVENT\r\nUID:st-eng-${f}@sherzodteacher\r\nDTSTAMP:${f}T000000\r\nDTSTART:${f}T${hh}${mm}00\r\nDURATION:PT30M\r\nSUMMARY:English time! Open SherzodTeacher English\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:English time!\r\nTRIGGER:PT0M\r\nEND:VALARM\r\nEND:VEVENT`)}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//SherzodTeacher//English//EN\r\n${ev.join('\r\n')}\r\nEND:VCALENDAR\r\n`],{type:'text/calendar'}));a.download='english-reminders.ics';document.body.appendChild(a);a.click();a.remove()};
+  $('#ics').onclick=addReminders;
   $('#so').onclick=async()=>{await sb.auth.signOut();me=null;plan=null;planRow=null;authScreen('in')};
 }
 
