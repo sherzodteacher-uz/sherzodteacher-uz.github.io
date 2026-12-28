@@ -95,3 +95,5 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 9px;fo
 .aw{min-height:180px;font-size:16px;line-height:1.5}.rec{display:flex;align-items:center;gap:12px;margin:8px 0}.rec .cta2{margin:0;width:auto;padding:12px 18px}
 .ans{background:var(--card);border-radius:12px;padding:12px 14px;white-space:pre-wrap;line-height:1.55}.tr{min-height:110px;color:var(--ink)}
 .fix{border-top:1px solid var(--line);padding:8px 0}.fix:first-of-type{border:0}.fix p{margin:2px 0}.fix s{color:var(--bad)}
+
+.pa .vw{margin-left:auto;align-self:center;font:700 13px Fi;color:var(--mut)}

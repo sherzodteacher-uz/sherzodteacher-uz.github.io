@@ -73,7 +73,8 @@ async function boot(){
   $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   $('#thm').onclick=()=>{dark=!dark;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
   $('#bell').onclick=openNews; newsBadge(); go(tab);
-  setTimeout(reminderPrompt,900);
+  setTimeout(notifPrompt,700);setTimeout(reminderPrompt,1200);
+  if(/[?&]news=1/.test(location.search))setTimeout(openNews,400);
 }
 function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));window.scrollTo(0,0);
   ({today:rToday,ranks:rRanks,community:rFeed,profile:()=>rProfile(me.id),teacher:rTeacher})[t]();}
@@ -251,18 +252,22 @@ async function rFeed(){
   friendsCard($('#ffbox'));
   if(!me.blocked){$('#pb').onclick=async()=>{const v=$('#pt').value.trim();if(!v)return;const {error}=await sb.from('posts').insert({body:v});if(error)return err(error);rFeed()};
     $('#spr').onclick=async()=>{await shareProgress();rFeed()};}
-  let q=sb.from('posts').select('*,profiles!posts_user_id_fkey(nickname,avatar,level),likes(count),comments(count)').order('created_at',{ascending:false}).limit(40);
+  let q=sb.from('posts').select('*,profiles!posts_user_id_fkey(nickname,avatar,level),likes(count),comments(count),post_views(count)').order('created_at',{ascending:false}).limit(40);
   if(feedMode=='following'){const {data:f}=await sb.from('follows').select('following').eq('follower',me.id);q=q.in('user_id',[me.id,...(f||[]).map(x=>x.following)])}
   const [{data:posts,error},{data:mine}]=await Promise.all([q,sb.from('likes').select('post_id').eq('user_id',me.id)]);
   if(error)return err(error);const liked=new Set((mine||[]).map(x=>x.post_id));
   $('#fl').innerHTML=(posts||[]).length?posts.map(p=>postCard(p,liked.has(p.id))).join(''):`<p class="muted c">${T('noPosts')}</p>`;
   bindPosts();
 }
-function postCard(p,liked){const pr=p.profiles||{};return `<article class="post ${p.kind} ${p.hidden?'hid':''}" data-p="${p.id}">
+function postCard(p,liked){const pr=p.profiles||{};return `<article class="post ${p.kind} ${p.hidden?'hid':''}" data-p="${p.id}" data-owner="${p.user_id}">
   <div class="ph"><button class="who" data-u="${p.user_id}">${av(pr.avatar,40)}<span><b>${esc(pr.nickname)}</b><small>${pr.level||''} · ${ago(p.created_at)}</small></span></button><button class="ib more" data-more="${p.id}" data-owner="${p.user_id}" data-hidden="${p.hidden}">⋯</button></div>
   ${p.hidden?`<p class="muted">${T('hiddenNote')}</p>`:''}<p class="pb">${esc(p.body)}</p>
-  <div class="pa"><button class="lk ${liked?'on':''}" data-like="${p.id}">${liked?'❤️':'🤍'} ${(p.likes&&p.likes[0]&&p.likes[0].count)||0}</button><button data-cm="${p.id}">💬 ${(p.comments&&p.comments[0]&&p.comments[0].count)||0}</button></div><div class="cms" id="cm${p.id}"></div></article>`}
-function bindPosts(){
+  <div class="pa"><button class="lk ${liked?'on':''}" data-like="${p.id}">${liked?'❤️':'🤍'} ${(p.likes&&p.likes[0]&&p.likes[0].count)||0}</button><button data-cm="${p.id}">💬 ${(p.comments&&p.comments[0]&&p.comments[0].count)||0}</button><span class="vw" title="views">👁 ${(p.post_views&&p.post_views[0]&&p.post_views[0].count)||0}</span></div><div class="cms" id="cm${p.id}"></div></article>`}
+let seenQ=new Set(),seenT=null;const seenDone=new Set();
+function watchViews(){if(!('IntersectionObserver' in window))return;const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const el=e.target,id=+el.dataset.p;io.unobserve(el);
+  if(el.dataset.owner!==me.id&&!seenDone.has(id)){seenQ.add(id);seenDone.add(id);clearTimeout(seenT);seenT=setTimeout(()=>{const ids=[...seenQ];seenQ.clear();sb.rpc('mark_views',{ids}).then(()=>{})},1200)}}})},{threshold:.6});
+  $$('#fl .post').forEach(p=>io.observe(p))}
+function bindPosts(){watchViews();
   $$('#fl [data-u]').forEach(b=>b.onclick=()=>openProfile(b.dataset.u));
   $$('[data-like]').forEach(b=>b.onclick=async()=>{const id=+b.dataset.like,on=b.classList.contains('on');
     const r=on?await sb.from('likes').delete().eq('post_id',id).eq('user_id',me.id):await sb.from('likes').insert({post_id:id});if(r.error)return err(r.error);
@@ -345,6 +350,27 @@ function reminderPrompt(){
   s.querySelector('#rpa').onclick=()=>{ls.set('remind',s.querySelector('#rpt').value||'17:00');addReminders();closeSheet();toast('✅ '+T('ok'))};
   s.querySelector('#rpl').onclick=closeSheet;
   s.querySelector('#rpd').onclick=()=>{ls.set('remindSet:'+me.id,'1');closeSheet()};
+}
+
+// ================= NOTIFICATIONS =================
+const VAPID_PUB='BG-XFmA5myCOIDsAqyAza8heDnQ252cBWcSzaIwzbLjJuJVlImaWmnrzIjr8SGCePcQEVNWjXiwmeTetTbsCnK8';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function b64u(s){const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
+async function ensurePush(){try{if(!pushOK()||Notification.permission!=='granted')return false;const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  const j=sub.toJSON();const {error}=await sb.rpc('save_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});return !error}catch(e){console.error(e);return false}}
+function notifPrompt(){if(!me||window._npShown)return;
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(!pushOK()){if(ios&&!standalone){window._npShown=true;sheet(`<div class="rp"><div class="rp-i">🔔</div><h3>Bildirishnomalar uchun</h3><p>iPhone’da avval ilovani bosh ekranga qo‘shing: Ulashish → «Bosh ekranga qo‘shish». Keyin ilovani belgidan oching.</p><h3 class="en">To get notifications</h3><p class="en">On iPhone, first add the app to your Home Screen: Share → Add to Home Screen. Then open it from the icon.</p><button class="cta" id="npl">OK</button></div>`).querySelector('#npl').onclick=closeSheet}return}
+  if(Notification.permission==='granted'){ensurePush();return}
+  window._npShown=true;const denied=Notification.permission==='denied';
+  const s=sheet(`<div class="rp"><div class="rp-i">🔔</div><h3>Bildirishnomalarga ruxsat bering!</h3><p>Ustozning yangiliklari, postlari va «Kun yulduzi» telefoningizga darhol keladi.</p>
+    <h3 class="en">Allow notifications!</h3><p class="en">Your teacher’s news, posts and the Star of the day will come straight to your phone.</p>
+    ${denied?`<div class="card"><p><b>Bildirishnomalar bloklangan · Notifications are blocked</b></p><p>Chrome: ⋮ → Sozlamalar → Sayt sozlamalari → Bildirishnomalar → <b>sherzodteacher-uz.github.io</b> → Ruxsat berish.</p><p class="en">Chrome: ⋮ → Settings → Site settings → Notifications → <b>sherzodteacher-uz.github.io</b> → Allow. If you installed the app: long-press its icon → App info → Notifications → On.</p></div><button class="cta" id="npl">OK</button>`
+    :`<button class="cta" id="npa">🔔 Ruxsat berish<br><small>Allow notifications</small></button><button class="link" id="npl">Keyinroq · Later</button>`}</div>`);
+  s.querySelector('#npl').onclick=closeSheet;
+  const a=s.querySelector('#npa');if(a)a.onclick=async()=>{a.disabled=true;let r='default';try{r=await Notification.requestPermission()}catch(e){}
+    if(r==='granted'){const ok=await ensurePush();closeSheet();toast(ok?'✅ 🔔':T('error'))}else{closeSheet()}};
 }
 function bindSettings(){
   $$('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;ls.set('lang',lang);boot().then(()=>go('profile'))});
