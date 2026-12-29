@@ -97,3 +97,7 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 9px;fo
 .fix{border-top:1px solid var(--line);padding:8px 0}.fix:first-of-type{border:0}.fix p{margin:2px 0}.fix s{color:var(--bad)}
 
 .pa .vw{margin-left:auto;align-self:center;font:700 13px Fi;color:var(--mut)}
+
+.row.bt{align-items:flex-start}.row.bt .nm small{display:block}.bst{color:var(--ink)!important;font-weight:700;margin-top:2px}.bbtn{display:flex;flex-direction:column;gap:6px}.bbtn .cta,.bbtn .chip{margin:0}
+.btimer{position:sticky;top:-18px;z-index:3;background:var(--bg);padding:8px 0;display:flex;align-items:center;gap:10px}.btimer div{flex:1;height:10px;background:var(--acc);border-radius:10px;transition:width 1s linear}.btimer span{font:800 18px Un;min-width:56px;text-align:right}
+#bk button{font-size:12px;padding:8px 2px}

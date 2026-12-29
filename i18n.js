@@ -42,6 +42,13 @@ en: {
   aiErr_too_short:"Too short: at least {m} words.", aiErr_no_tries:"No tries left for this task today.", aiErr_daily_limit:"Daily AI limit reached. Try tomorrow.", aiErr_disabled:"AI checking is switched off.", aiErr_not_configured:"AI checking isn’t set up yet.", aiErr_locked:"This day is still locked.", aiErr_ai_error:"The AI didn’t answer. Try again in a minute.", aiErr_server_error:"Something went wrong. Try again.",
   ai:"AI", aiSwitch:"AI checks writing and speaking", aiSwitchT:"When ON, students can’t tick Writing and Speaking by hand: AI must pass them. Test the AI first.", aiTest:"Test the AI connection", aiTestOk:"AI is working", aiNoKey:"No AI key yet: add ANTHROPIC_API_KEY in Supabase.",
   aiLatest:"Latest AI checks", aiFlagged:"The AI thinks this answer may show the student needs help. Please read it and talk to the student.", aiMarkPass:"Mark passed", aiMarkFail:"Mark failed",
+  battles:"Battles", bWL:"wins–losses", bNew:"New battle", bHow:"Challenge a friend: you both answer the same questions. Higher score wins; if equal, the faster one wins. The winner takes both stakes.",
+  bOpen:"Open", bPast:"Finished", bNone:"No battles yet. Challenge someone!", bWaitAccept:"Waiting for them to accept", bIncoming:"You were challenged!", bAccept:"Accept", bDecline:"Decline", bCancel:"Cancel",
+  bYourTurn:"Your turn!", bPlay:"Play", bWaitPlay:"Waiting for your opponent", bDraw:"Draw: stakes returned", bWon:"You won", bLost:"You lost",
+  b_declined:"Declined: stake returned", b_expired:"Expired: stake returned", b_cancelled:"Cancelled: stake returned",
+  bk_g:"Grammar", bk_w:"Vocabulary", bk_r:"Reading", bk_l:"Listening", bOpp:"Opponent", bType:"Battle type", bStake:"Stake",
+  bRules:"Your stake is held now. If they decline or don’t answer in 24 hours, you get it back. Each player has 24 hours to play after accepting.", bSend:"Send challenge", bSent:"Challenge sent!",
+  bReady:"Ready?", bReadyT:"The timer starts when you press Start and you can play only once. Don’t close the app until you finish.", bStart:"Start", bTime:"Your time", bSubmitted:"Done! The result comes when your opponent finishes.", bChallenge:"Challenge",
   findFriends:"Find friends", searchPeople:"Search by nickname…", noOne:"Nobody here yet.", mutual:"mutual friends", sameLevel:"same level", yourTeacher:"your teacher"
 },
 uz: {
@@ -87,5 +94,12 @@ uz: {
   aiErr_too_short:"Juda qisqa: kamida {m} ta so‘z.", aiErr_no_tries:"Bugun bu vazifa uchun urinish qolmadi.", aiErr_daily_limit:"Kunlik AI limiti tugadi. Ertaga urinib ko‘ring.", aiErr_disabled:"AI tekshiruvi o‘chirilgan.", aiErr_not_configured:"AI tekshiruvi hali sozlanmagan.", aiErr_locked:"Bu kun hali yopiq.", aiErr_ai_error:"AI javob bermadi. Bir daqiqadan so‘ng qayta urinib ko‘ring.", aiErr_server_error:"Xatolik yuz berdi. Qayta urinib ko‘ring.",
   ai:"AI", aiSwitch:"AI yozish va gapirishni tekshiradi", aiSwitchT:"YOQILGANDA o‘quvchilar Yozish va Gapirishni o‘zlari belgilay olmaydi: AI tekshiruvidan o‘tishi kerak. Avval AI ni sinab ko‘ring.", aiTest:"AI ulanishini sinash", aiTestOk:"AI ishlayapti", aiNoKey:"AI kaliti hali yo‘q: Supabase’da ANTHROPIC_API_KEY qo‘shing.",
   aiLatest:"Oxirgi AI tekshiruvlari", aiFlagged:"AI fikricha, bu javobda o‘quvchi yordamga muhtoj bo‘lishi mumkin. Iltimos, o‘qib chiqing va o‘quvchi bilan gaplashing.", aiMarkPass:"O‘tdi deb belgilash", aiMarkFail:"O‘tmadi deb belgilash",
+  battles:"Janglar", bWL:"g‘alaba–mag‘lubiyat", bNew:"Yangi jang", bHow:"Do‘stingizni jangga chaqiring: ikkalangiz bir xil savollarga javob berasiz. Ko‘p ball to‘plagan yutadi; teng bo‘lsa, tezroq ishlagan yutadi. G‘olib ikkala tikilgan miqdorni oladi.",
+  bOpen:"Ochiq", bPast:"Tugagan", bNone:"Hali jang yo‘q. Kimnidir chaqiring!", bWaitAccept:"Qabul qilishini kutyapmiz", bIncoming:"Sizni jangga chaqirishdi!", bAccept:"Qabul qilish", bDecline:"Rad etish", bCancel:"Bekor qilish",
+  bYourTurn:"Sizning navbatingiz!", bPlay:"O‘ynash", bWaitPlay:"Raqibingizni kutyapmiz", bDraw:"Durang: tikilganlar qaytarildi", bWon:"Siz yutdingiz", bLost:"Siz yutqazdingiz",
+  b_declined:"Rad etildi: tikilgan qaytarildi", b_expired:"Muddati o‘tdi: tikilgan qaytarildi", b_cancelled:"Bekor qilindi: tikilgan qaytarildi",
+  bk_g:"Grammatika", bk_w:"So‘z boyligi", bk_r:"O‘qish", bk_l:"Tinglash", bOpp:"Raqib", bType:"Jang turi", bStake:"Tikish",
+  bRules:"Tikilgan miqdor hozir ushlab turiladi. Agar raqib rad etsa yoki 24 soatda javob bermasa, u sizga qaytadi. Qabul qilingach, har bir o‘yinchida o‘ynash uchun 24 soat bor.", bSend:"Chaqiruv yuborish", bSent:"Chaqiruv yuborildi!",
+  bReady:"Tayyormisiz?", bReadyT:"Taymer «Boshlash» ni bosganingizda boshlanadi va faqat bir marta o‘ynash mumkin. Tugatmaguncha ilovani yopmang.", bStart:"Boshlash", bTime:"Vaqtingiz", bSubmitted:"Tayyor! Natija raqibingiz tugatgach chiqadi.", bChallenge:"Jangga chaqirish",
   findFriends:"Do‘st topish", searchPeople:"Taxallus bo‘yicha qidirish…", noOne:"Hozircha hech kim yo‘q.", mutual:"umumiy do‘st", sameLevel:"bir xil daraja", yourTeacher:"ustozingiz"
 }};

@@ -69,15 +69,16 @@ async function boot(){
   try{if(!await loadMe())return authScreen('in');await loadPlan();const {data:st}=await sb.from('app_settings').select('ai_enabled').eq('id',1).maybeSingle();AI_ON=!!(st&&st.ai_enabled)}catch(e){console.error(e);return authScreen('in')}
   document.body.className='';
   $('#app').innerHTML=`<header><div class="logo sm">ST<span>English</span></div><div class="hr"><button class="ib" id="thm" aria-label="theme">${dark?ICON.sun:ICON.moon}</button><button class="ib" id="bell" aria-label="news">${ICON.bell}<i id="nb"></i></button></div></header><main id="main"></main><footer class="sf">${socials()}</footer>
-  <nav>${[['today',ICON.cal],['ranks',ICON.trophy],['community',ICON.chat],['profile',ICON.user]].concat(isAdmin?[['teacher',ICON.shield]]:[]).map(([k,i])=>`<button data-t="${k}">${i}<span>${T(k)}</span></button>`).join('')}</nav>`;
+  <nav>${[['today',ICON.cal],['battles',ICON.sword],['ranks',ICON.trophy],['community',ICON.chat],['profile',ICON.user]].concat(isAdmin?[['teacher',ICON.shield]]:[]).map(([k,i])=>`<button data-t="${k}">${i}<span>${T(k)}</span></button>`).join('')}</nav>`;
   $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   $('#thm').onclick=()=>{dark=!dark;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
   $('#bell').onclick=openNews; newsBadge(); go(tab);
   setTimeout(notifPrompt,700);setTimeout(reminderPrompt,1200);
   if(/[?&]news=1/.test(location.search))setTimeout(openNews,400);
+  if(/[?&]battles=1/.test(location.search))go('battles');
 }
 function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));window.scrollTo(0,0);
-  ({today:rToday,ranks:rRanks,community:rFeed,profile:()=>rProfile(me.id),teacher:rTeacher})[t]();}
+  ({today:rToday,battles:rBattles,ranks:rRanks,community:rFeed,profile:()=>rProfile(me.id),teacher:rTeacher})[t]();}
 
 // ================= TODAY =================
 const curDay=()=>Math.max(0,Math.min(planRow.days-1,dd(me.start_date,todayUZ())));
@@ -226,6 +227,78 @@ async function openAI(d,k){const ai=aiInfo(d,k);const t=tasks(d).find(x=>x.k==k)
     s.querySelector('.sh-x').onclick=()=>{closeSheet();rToday()};const ag=s.querySelector('#again');if(ag)ag.onclick=()=>openAI(d,k);rToday()};
 }
 
+
+// ================= BATTLES =================
+const BK={g:'⚙️',w:'🔤',r:'📖',l:'🎧'};
+const bkName=k=>T('bk_'+k);
+let bMode='open';
+async function rBattles(){
+  await sb.rpc('expire_battles');await loadMe();
+  const {data,error}=await sb.from('battles').select('*,c:profiles!battles_challenger_fkey(nickname,avatar,level),o:profiles!battles_opponent_fkey(nickname,avatar,level)').or(`challenger.eq.${me.id},opponent.eq.${me.id}`).order('created_at',{ascending:false}).limit(60);
+  if(error)return err(error);
+  const open=(data||[]).filter(b=>['pending','active'].includes(b.status)),past=(data||[]).filter(b=>!['pending','active'].includes(b.status));
+  let h=`<h2 class="pt">⚔️ ${T('battles')}</h2><div class="stats"><div><b>🪙 ${me.coins}</b><small>${T('coins')}</small></div><div><b>${me.xp}</b><small>XP</small></div><div><b>${me.battle_wins||0}–${me.battle_losses||0}</b><small>${T('bWL')}</small></div></div>
+    <button class="cta" id="bnew">⚔️ ${T('bNew')}</button><p class="muted">${T('bHow')}</p>
+    <div class="seg wide"><button data-m="open" class="${bMode=='open'?'on':''}">${T('bOpen')} (${open.length})</button><button data-m="past" class="${bMode=='past'?'on':''}">${T('bPast')}</button></div><div class="list">`;
+  const list=bMode=='open'?open:past;
+  h+=list.map(b=>{const mine=b.challenger===me.id,op=mine?b.o:b.c,myS=mine?b.c_submitted:b.o_submitted,myScore=mine?b.c_score:b.o_score,opScore=mine?b.o_score:b.c_score;
+    let st='',btn='';
+    if(b.status=='pending'){if(mine){st=T('bWaitAccept');btn=`<button class="chip" data-bc="${b.id}">${T('bCancel')}</button>`}else{st=T('bIncoming');btn=`<button class="cta sm" data-ba="${b.id}">${T('bAccept')}</button><button class="chip" data-bd="${b.id}">${T('bDecline')}</button>`}}
+    else if(b.status=='active'){if(!myS){st=T('bYourTurn');btn=`<button class="cta sm" data-bp="${b.id}">▶ ${T('bPlay')}</button>`}else st=T('bWaitPlay')+` · ${myScore}`}
+    else if(b.status=='done'){st=b.draw?'🤝 '+T('bDraw'):b.winner===me.id?'🏆 '+T('bWon')+` +${2*b.stake} ${b.stake_type}`:'💪 '+T('bLost');st+=` · ${myScore??'–'} : ${opScore??'–'}`}
+    else st=T('b_'+b.status);
+    return `<div class="row bt"><span>${av(op&&op.avatar,40)}</span><span class="nm"><b>${BK[b.kind]} ${esc(op&&op.nickname)}</b><small>${bkName(b.kind)} · ${b.level} · ${b.stake} ${b.stake_type=='coins'?'🪙':'XP'} · ${ago(b.created_at)}</small><small class="bst">${st}</small></span><span class="bbtn">${btn}</span></div>`}).join('')||`<p class="muted">${T('bNone')}</p>`;
+  $('#main').innerHTML=h+'</div>';
+  $$('.seg button').forEach(x=>x.onclick=()=>{bMode=x.dataset.m;rBattles()});
+  $('#bnew').onclick=()=>newBattle();
+  const act=async(fn,args,okmsg)=>{const {error}=await sb.rpc(fn,args);if(error)return err(error);if(okmsg)toast(okmsg);rBattles()};
+  $$('[data-ba]').forEach(x=>x.onclick=()=>act('respond_battle',{p_id:+x.dataset.ba,p_accept:true},'⚔️'));
+  $$('[data-bd]').forEach(x=>x.onclick=()=>act('respond_battle',{p_id:+x.dataset.bd,p_accept:false}));
+  $$('[data-bc]').forEach(x=>x.onclick=()=>act('cancel_battle',{p_id:+x.dataset.bc}));
+  $$('[data-bp]').forEach(x=>x.onclick=()=>playBattle(+x.dataset.bp));
+}
+async function newBattle(pre){let opp=pre||null,kind='g',stt='coins',stake=10;
+  const s=sheet(`<h3>⚔️ ${T('bNew')}</h3><label>${T('bOpp')}</label><div id="bop"></div><input id="bq" placeholder="${T('searchPeople')}" autocapitalize="none"><div id="bres" class="list"></div>
+    <label>${T('bType')}<div class="seg" id="bk">${['g','w','r','l'].map(k=>`<button data-k="${k}" class="${k==kind?'on':''}">${BK[k]} ${bkName(k)}</button>`).join('')}</div></label>
+    <label>${T('bStake')}<div class="seg" id="bst"><button data-s="coins" class="on">🪙 ${T('coins')}</button><button data-s="xp">XP</button></div></label>
+    <div class="row2"><input type="number" id="bam" value="10" min="5" max="200"><span class="muted" id="bmax"></span></div>
+    <p class="muted">${T('bRules')}</p><button class="cta" id="bgo" disabled>${T('bSend')}</button>`);
+  const lim=()=>stt=='coins'?[5,Math.min(100,me.coins)]:[10,Math.min(200,me.xp)];
+  const upd=()=>{const [a,b]=lim();s.querySelector('#bmax').textContent=`${a}–${b}`;stake=+s.querySelector('#bam').value||0;s.querySelector('#bgo').disabled=!opp||stake<a||stake>b;
+    s.querySelector('#bop').innerHTML=opp?`<div class="row">${av(opp.avatar,36)}<span class="nm"><b>${esc(opp.nickname)}</b><small>${opp.level}</small></span></div>`:''};
+  s.querySelectorAll('#bk button').forEach(b=>b.onclick=()=>{kind=b.dataset.k;s.querySelectorAll('#bk button').forEach(x=>x.classList.toggle('on',x==b))});
+  s.querySelectorAll('#bst button').forEach(b=>b.onclick=()=>{stt=b.dataset.s;s.querySelectorAll('#bst button').forEach(x=>x.classList.toggle('on',x==b));s.querySelector('#bam').value=stt=='coins'?10:20;upd()});
+  s.querySelector('#bam').oninput=upd;
+  let t;s.querySelector('#bq').oninput=e=>{clearTimeout(t);const q=e.target.value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');t=setTimeout(async()=>{const r=s.querySelector('#bres');if(q.length<2){r.innerHTML='';return}
+    const {data}=await sb.from('profiles').select('id,nickname,avatar,level').ilike('nickname','%'+q+'%').neq('id',me.id).eq('blocked',false).limit(8);
+    r.innerHTML=(data||[]).map(p=>`<button class="row" data-pick="${p.id}">${av(p.avatar,34)}<span class="nm"><b>${esc(p.nickname)}</b><small>${p.level}</small></span></button>`).join('');
+    r.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{opp=data.find(x=>x.id==b.dataset.pick);r.innerHTML='';s.querySelector('#bq').value='';upd()})},300)};
+  upd();
+  s.querySelector('#bgo').onclick=async()=>{const b=s.querySelector('#bgo');b.disabled=true;const {error}=await sb.rpc('create_battle',{p_opponent:opp.id,p_kind:kind,p_stake_type:stt,p_stake:stake});
+    if(error){b.disabled=false;return err(error)}closeSheet();toast('⚔️ '+T('bSent'));await loadMe();if(tab=='battles')rBattles();else go('battles')};
+}
+async function playBattle(id){
+  const go2=sheet(`<div class="qres"><div class="big">⚔️</div><h3>${T('bReady')}</h3><p>${T('bReadyT')}</p><button class="cta" id="bstart">▶ ${T('bStart')}</button></div>`);
+  go2.querySelector('#bstart').onclick=async()=>{const {data:q,error}=await sb.rpc('start_battle',{p_id:id});if(error)return err(error);
+    const pick=new Array(q.questions.length).fill(null);let left=q.left,plays=0,sent=false;
+    let h=`<div class="btimer"><div id="btb"></div><span id="btt"></span></div><h3>${BK[q.kind]} ${bkName(q.kind)} · ${q.level}</h3>`;
+    if(q.text)h+=`<div class="rtext">${esc(q.text)}</div>`;
+    if(q.audio)h+=`<div class="lplay"><button class="cta2" id="lp">▶ ${T('play')}</button><small class="muted" id="lpc">${T('plays')}: 0/2</small></div>`;
+    h+=q.questions.map((x,i)=>`<div class="qq"><p><b>${i+1}.</b> ${esc(x.q)}</p>${x.o.map((o,j)=>`<button class="qo" data-q="${i}" data-o="${j}">${esc(o)}</button>`).join('')}</div>`).join('');
+    h+=`<button class="cta" id="bsub">${T('submit')}</button>`;
+    const s=$('#sheet');s.querySelector('.sh-box').innerHTML=h;s.querySelector('.sh-bg').onclick=null;
+    s.querySelectorAll('.qo').forEach(b=>b.onclick=()=>{const i=+b.dataset.q;pick[i]=+b.dataset.o;s.querySelectorAll(`.qo[data-q="${i}"]`).forEach(x=>x.classList.toggle('on',x==b))});
+    if(q.audio){const lp=s.querySelector('#lp');if(!('speechSynthesis' in window))lp.outerHTML=`<div class="rtext">${esc(q.audio)}</div>`;
+      else lp.onclick=()=>{if(plays>=2)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.audio);u.lang='en-GB';u.rate=q.rate||1;const v=speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);plays++;s.querySelector('#lpc').textContent=`${T('plays')}: ${plays}/2`;if(plays>=2)lp.disabled=true}}
+    const send=async()=>{if(sent)return;sent=true;clearInterval(tm);try{speechSynthesis.cancel()}catch(e){}
+      const {data:r,error}=await sb.rpc('submit_battle',{p_id:id,p_answers:pick});if(error){sent=false;return err(error)}
+      await loadMe();s.querySelector('.sh-box').innerHTML=`<button class="sh-x">×</button><div class="qres ok"><div class="big">⚔️</div><h3>${r.score}/${r.total}</h3><p>${T('bTime')}: ${(r.ms/1000).toFixed(1)}s</p><p>${T('bSubmitted')}</p></div>`;
+      s.querySelector('.sh-x').onclick=()=>{closeSheet();rBattles()};s.querySelector('.sh-bg').onclick=()=>{closeSheet();rBattles()}};
+    s.querySelector('#bsub').onclick=send;
+    const tick=()=>{left--;const m=Math.max(0,left);s.querySelector('#btt').textContent=Math.floor(m/60)+':'+String(m%60).padStart(2,'0');s.querySelector('#btb').style.width=(100*m/q.limit)+'%';if(left<=0)send()};
+    left++;tick();const tm=setInterval(tick,1000)};
+}
+
 // ================= RANKS =================
 let rankMode='all';
 async function rRanks(){
@@ -305,7 +378,7 @@ async function rProfile(id){
   const cells=Array.from({length:28},(_,i)=>{const k=new Date(Date.now()-(27-i)*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});const v=cnt[k]||0;return `<i class="h${v==0?0:v<3?1:v<6?2:3}" title="${k}: ${v}"></i>`}).join('');
   let h=`<div class="pcard">${av(p.avatar,76)}<h2>${esc(p.nickname)}</h2><p class="muted">${p.level}${p.role=='admin'?' · '+T('teacher'):''}${p.blocked?' · ⛔':''}</p>${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}
    <div class="fl2"><button class="flb" id="flr"><b>${(fr||[]).length}</b> ${T('followers')}</button><button class="flb" id="flg"><b>${(fg||[]).length}</b> ${T('followingN')}</button></div>
-   ${self?`<button class="cta2" id="edit">${T('editProfile')}</button>`:`<button class="${iFollow?'cta2':'cta'}" id="fol">${iFollow?T('unfollow'):T('follow')}</button>`}
+   ${self?`<button class="cta2" id="edit">${T('editProfile')}</button>`:`<button class="${iFollow?'cta2':'cta'}" id="fol">${iFollow?T('unfollow'):T('follow')}</button><button class="cta2" id="chal">⚔️ ${T('bChallenge')}</button>`}
    ${!self&&isAdmin?`<button class="chip" id="adm">🛡 ${T('teacher')}</button>`:''}</div>
    <div class="stats"><div><b>${p.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${p.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${p.streak}</b><small>${T('best')} ${p.best_streak}</small></div></div>
    <h3>${T('activity')}</h3><div class="heat">${cells}</div>
@@ -317,7 +390,7 @@ async function rProfile(id){
   if(self){$('#edit').onclick=editProfile;$('#ra').onclick=async()=>{const t=$('#rt').value.trim(),s=$('#rs').value.trim();if(!t||!s)return;const {error}=await sb.from('results').insert({title:t,score:s});if(error)return err(error);
       if(confirm(T('shareProgress')+'?'))await sb.from('posts').insert({body:`📝 ${t}: ${s}`,kind:'result'});rProfile(id)};bindSettings();}
   else{$('#fol').onclick=async()=>{const r=iFollow?await sb.from('follows').delete().eq('follower',me.id).eq('following',id):await sb.from('follows').insert({following:id});if(r.error)return err(r.error);rProfile(id)};
-    const a=$('#adm');if(a)a.onclick=()=>adminUser(p);}
+    const a=$('#adm');if(a)a.onclick=()=>adminUser(p);$('#chal').onclick=()=>newBattle(p);}
   $$('[data-rd]').forEach(b=>b.onclick=async()=>{if(!confirm(T('confirmDel')))return;const {error}=await sb.from('results').delete().eq('id',+b.dataset.rd);if(error)return err(error);rProfile(id)});
 }
 function editProfile(){let pick=me.avatar,lvl=me.level;
@@ -490,7 +563,7 @@ const sv=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke=
 const ICON={cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),trophy:sv('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
   chat:sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),user:sv('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),shield:sv('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
   bell:sv('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'),moon:sv('<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'),sun:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'),
-  lock:sv('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  sword:sv('<path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>'),lock:sv('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
   ig:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 3.2.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zm0 4.8a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zm5.2-9.6a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>',
   tg:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.6 8.2l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9l11.3-4.4c.5-.2 1 .1.8.9z"/></svg>'};
 sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'&&me){me=null;authScreen('in')}});
