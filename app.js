@@ -72,9 +72,10 @@ async function boot(){
   <nav>${[['today',ICON.cal],['battles',ICON.sword],['ranks',ICON.trophy],['community',ICON.chat],['profile',ICON.user]].concat(isAdmin?[['teacher',ICON.shield]]:[]).map(([k,i])=>`<button data-t="${k}">${i}<span>${T(k)}</span></button>`).join('')}</nav>`;
   $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
   $('#thm').onclick=()=>{dark=!dark;ls.set('dark',dark?'1':'0');applyTheme();$('#thm').innerHTML=dark?ICON.sun:ICON.moon};
-  $('#bell').onclick=openNews; newsBadge(); go(tab);
+  $('#bell').onclick=()=>openNews(); newsBadge(); go(tab);
   setTimeout(notifPrompt,700);setTimeout(reminderPrompt,1200);
-  if(/[?&]news=1/.test(location.search))setTimeout(openNews,400);
+  if(/[?&]news=1/.test(location.search))setTimeout(()=>openNews('news'),400);
+  if(/[?&]act=1/.test(location.search))setTimeout(()=>openNews('act'),400);
   if(/[?&]battles=1/.test(location.search))go('battles');
 }
 function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));window.scrollTo(0,0);
@@ -491,12 +492,25 @@ async function friendsCard(box){
     r.innerHTML=(data||[]).map(p=>personRow(p,following)).join('')||`<p class="muted">${T('noOne')}</p>`;bindPeople(r,following)},300)};}
 
 // ================= NEWS =================
-async function newsBadge(){const {data}=await sb.from('news').select('id').order('id',{ascending:false}).limit(1);const last=data&&data[0]?data[0].id:0;
-  const seen=+ls.get('newsSeen:'+me.id,'0');const nb=$('#nb');if(nb)nb.classList.toggle('on',last>seen)}
-async function openNews(){const {data}=await sb.from('news').select('*').order('created_at',{ascending:false}).limit(30);
-  if(data&&data[0])ls.set('newsSeen:'+me.id,String(data[0].id));newsBadge();
-  const s=sheet(`<h3>${ICON.bell} ${T('news')}</h3>${(data||[]).map(n=>`<div class="news"><small class="muted">${new Date(n.created_at).toLocaleDateString()}</small><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p>${isAdmin?`<button class="link" data-nd="${n.id}">${T('del')}</button>`:''}</div>`).join('')||`<p class="muted">${T('noNews')}</p>`}`);
-  s.querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{if(!confirm(T('confirmDel')))return;const {error}=await sb.from('news').delete().eq('id',+b.dataset.nd);if(error)return err(error);openNews()});}
+async function newsBadge(){const [n,a]=await Promise.all([sb.from('news').select('id').order('id',{ascending:false}).limit(1),sb.from('notifs').select('id').order('id',{ascending:false}).limit(1)]);
+  const lastN=n.data&&n.data[0]?n.data[0].id:0,lastA=a.data&&a.data[0]?a.data[0].id:0;
+  NEWN=lastN>+ls.get('newsSeen:'+me.id,'0');NEWA=lastA>+ls.get('actSeen:'+me.id,'0');const nb=$('#nb');if(nb)nb.classList.toggle('on',NEWN||NEWA)}
+let NEWN=false,NEWA=false,bellTab=null;
+async function openNews(which){bellTab=typeof which=='string'?which:(bellTab||(NEWA&&!NEWN?'act':NEWN&&!NEWA?'news':'act'));
+  const [nr,ar]=await Promise.all([sb.from('news').select('*').order('created_at',{ascending:false}).limit(30),
+    sb.from('notifs').select('*,a:profiles!notifs_actor_fkey(nickname,avatar)').order('id',{ascending:false}).limit(50)]);
+  const data=nr.data||[],act=ar.data||[];const seenA=+ls.get('actSeen:'+me.id,'0');
+  if(bellTab=='news'&&data[0])ls.set('newsSeen:'+me.id,String(data[0].id));
+  if(bellTab=='act'&&act[0])ls.set('actSeen:'+me.id,String(act[0].id));
+  const dot=x=>x?' <i class="dot"></i>':'';
+  let h=`<h3>${ICON.bell} ${T('notifs')}</h3><div class="seg wide"><button data-bt="act" class="${bellTab=='act'?'on':''}">${T('activity')}${dot(NEWA&&bellTab!='act')}</button><button data-bt="news" class="${bellTab=='news'?'on':''}">${T('news')}${dot(NEWN&&bellTab!='news')}</button></div>`;
+  if(bellTab=='act')h+=act.map(x=>{const nm=`<b>${esc(x.a&&x.a.nickname)}</b>`;const txt=x.kind=='follow'?T('actFollow'):x.kind=='like'?T('actLike'):T('actComment');
+      return `<button class="row act${x.id>seenA?' new':''}" data-ak="${x.kind}" data-au="${x.actor}" data-ap="${x.post_id||''}">${av(x.a&&x.a.avatar,40)}<span class="nm"><span>${x.kind=='follow'?'👤':x.kind=='like'?'❤️':'💬'} ${nm} ${txt}</span>${x.snippet?`<small>“${esc(x.snippet)}”</small>`:''}<small>${ago(x.created_at)}</small></span></button>`}).join('')||`<p class="muted">${T('noAct')}</p>`;
+  else h+=data.map(n=>`<div class="news"><small class="muted">${new Date(n.created_at).toLocaleDateString()}</small><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p>${isAdmin?`<button class="link" data-nd="${n.id}">${T('del')}</button>`:''}</div>`).join('')||`<p class="muted">${T('noNews')}</p>`;
+  const s=sheet(h);newsBadge();
+  s.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>openNews(b.dataset.bt));
+  s.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.ak=='follow')rProfile(b.dataset.au);else{go('community');setTimeout(()=>{const p=document.querySelector(`[data-p="${b.dataset.ap}"]`);if(p){p.scrollIntoView({block:'center'});p.classList.add('flash')}},900)}});
+  s.querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{if(!confirm(T('confirmDel')))return;const {error}=await sb.from('news').delete().eq('id',+b.dataset.nd);if(error)return err(error);openNews('news')});}
 
 // ================= TEACHER =================
 let tMode='students';

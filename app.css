@@ -101,3 +101,8 @@ nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 9px;fo
 .row.bt{align-items:flex-start}.row.bt .nm small{display:block}.bst{color:var(--ink)!important;font-weight:700;margin-top:2px}.bbtn{display:flex;flex-direction:column;gap:6px}.bbtn .cta,.bbtn .chip{margin:0}
 .btimer{position:sticky;top:-18px;z-index:3;background:var(--bg);padding:8px 0;display:flex;align-items:center;gap:10px}.btimer div{flex:1;height:10px;background:var(--acc);border-radius:10px;transition:width 1s linear}.btimer span{font:800 18px Un;min-width:56px;text-align:right}
 #bk button{font-size:12px;padding:8px 2px}
+
+.row.act{width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;border-radius:12px;padding:8px}.row.act.new{background:var(--line)}.row.act .nm span{font-size:14.5px;line-height:1.35}.row.act .nm small{display:block}
+.seg .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);vertical-align:middle;margin-left:4px}
+.post.flash{animation:fl 2s}@keyframes fl{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:none}}
+.row.act .nm>span{display:block}.row.act .nm>span b{display:inline}
