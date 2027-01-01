@@ -78,6 +78,7 @@ async function boot(){
   if(/[?&]act=1/.test(location.search))setTimeout(()=>openNews('act'),400);
   if(/[?&]battles=1/.test(location.search))go('battles');
 }
+window.__gp=()=>go('profile');
 function go(t){tab=t;if(t=='today')viewDay=null;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));window.scrollTo(0,0);
   ({today:rToday,battles:rBattles,ranks:rRanks,community:rFeed,profile:()=>rProfile(me.id),teacher:rTeacher})[t]();}
 
@@ -103,7 +104,7 @@ async function loadQuiz(d){const e=plan.eps[Math.floor(d/7)];const key=planRow.i
 function aiInfo(d,k){if(!AI_ON||!['x','s'].includes(k)||d%7>4)return null;const at=(AC[planRow.id+'|'+d]||[]).filter(a=>a.kind==k);return {tries:at.length,passed:at.some(a=>a.passed),last:at[at.length-1]}}
 function qInfo(d,k){const key=planRow.id+'|'+d,q=QZ[key];if(!q||!q[k])return null;const at=(QA[key]||[]).filter(a=>a.kind==k);
   return {q:q[k],tries:at.length,passed:at.some(a=>a.passed),best:at.reduce((m,a)=>Math.max(m,a.score),0),total:q[k].v[0].length}}
-function statBar(){return `<div class="stats"><div><b>${me.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${me.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${me.streak}</b><small>${T('streak')}</small></div></div>`}
+function statBar(){return `<div class="stats"><div><b>${me.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${me.coins}</b><small>${T('coins')}</small></div><div class="tapst" onclick="window.__gp&&window.__gp()"><b>🔥 ${me.streak}</b><small>${T('streak')} ›</small></div></div>`}
 function rToday(){const c0=curDay(),d0=viewDay==null?c0:viewDay;if(d0<=c0&&!((planRow.id+'|'+d0) in QZ)){loadQuiz(d0).then(rToday);return}_rToday()}
 function _rToday(){
   const c=curDay(), d=viewDay==null?c:viewDay, n=Math.floor(d/7), e=plan.eps[n], j=d%7, weekly=plan.type=='weekly';
@@ -371,21 +372,20 @@ function moreMenu(type,id,owner,hidden,postId){const tbl=type=='post'?'posts':'c
 function openProfile(id){if(id===me.id){go('profile');return}tab='profile';$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t=='profile'));window.scrollTo(0,0);rProfile(id)}
 async function rProfile(id){
   $('#main').innerHTML='<p class="muted c">…</p>';const self=id===me.id;
-  const since=new Date(Date.now()-28*864e5).toISOString();
+  const since=new Date(Date.now()-400*864e5).toISOString();
   const [{data:p},{data:res},{data:fr},{data:fg},{data:tl}]=await Promise.all([sb.from('profiles').select('*').eq('id',id).single(),sb.from('results').select('*').eq('user_id',id).order('created_at',{ascending:false}),
-    sb.from('follows').select('follower').eq('following',id),sb.from('follows').select('following').eq('follower',id),sb.from('task_log').select('created_at').eq('user_id',id).gte('created_at',since)]);
+    sb.from('follows').select('follower').eq('following',id),sb.from('follows').select('following').eq('follower',id),sb.from('task_log').select('created_at').eq('user_id',id).gte('created_at',since).limit(5000)]);
   if(!p)return;const iFollow=(fr||[]).some(x=>x.follower===me.id);
   const cnt={};(tl||[]).forEach(r=>{const k=new Date(r.created_at).toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});cnt[k]=(cnt[k]||0)+1});
-  const cells=Array.from({length:28},(_,i)=>{const k=new Date(Date.now()-(27-i)*864e5).toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});const v=cnt[k]||0;return `<i class="h${v==0?0:v<3?1:v<6?2:3}" title="${k}: ${v}"></i>`}).join('');
   let h=`<div class="pcard">${av(p.avatar,76)}<h2>${esc(p.nickname)}</h2><p class="muted">${p.level}${p.role=='admin'?' · '+T('teacher'):''}${p.blocked?' · ⛔':''}</p>${p.bio?`<p class="bio">${esc(p.bio)}</p>`:''}
    <div class="fl2"><button class="flb" id="flr"><b>${(fr||[]).length}</b> ${T('followers')}</button><button class="flb" id="flg"><b>${(fg||[]).length}</b> ${T('followingN')}</button></div>
    ${self?`<button class="cta2" id="edit">${T('editProfile')}</button>`:`<button class="${iFollow?'cta2':'cta'}" id="fol">${iFollow?T('unfollow'):T('follow')}</button><button class="cta2" id="chal">⚔️ ${T('bChallenge')}</button>`}
    ${!self&&isAdmin?`<button class="chip" id="adm">🛡 ${T('teacher')}</button>`:''}</div>
    <div class="stats"><div><b>${p.xp.toLocaleString('en')}</b><small>XP</small></div><div><b>🪙 ${p.coins}</b><small>${T('coins')}</small></div><div><b>🔥 ${p.streak}</b><small>${T('best')} ${p.best_streak}</small></div></div>
-   <h3>${T('activity')}</h3><div class="heat">${cells}</div>
+   <div id="scal"></div>
    <h3>${T('results')}</h3><div class="list">${(res||[]).map(r=>`<div class="row"><span class="nm"><b>${esc(r.title)}</b><small>${new Date(r.created_at).toLocaleDateString()}</small></span><span class="sc">${esc(r.score)}</span>${self||isAdmin?`<button class="ib" data-rd="${r.id}">×</button>`:''}</div>`).join('')||'<p class="muted">—</p>'}</div>
    ${self?`<div class="card"><h3>${T('addResult')}</h3><input id="rt" maxlength="60" placeholder="${T('resTitle')}"><input id="rs" maxlength="30" placeholder="${T('resScore')}"><button class="cta sm" id="ra">${T('add')}</button></div>`+settingsHtml():''}`;
-  $('#main').innerHTML=h;
+  $('#main').innerHTML=h;streakCal($('#scal'),cnt,p);
   $('#flr').onclick=()=>peopleSheet(T('followers')+' · '+p.nickname,(fr||[]).map(x=>x.follower));
   $('#flg').onclick=()=>peopleSheet(T('followingN')+' · '+p.nickname,(fg||[]).map(x=>x.following));
   if(self){$('#edit').onclick=editProfile;$('#ra').onclick=async()=>{const t=$('#rt').value.trim(),s=$('#rs').value.trim();if(!t||!s)return;const {error}=await sb.from('results').insert({title:t,score:s});if(error)return err(error);
@@ -491,6 +491,32 @@ async function friendsCard(box){
     const {data}=await sb.from('profiles').select('id,nickname,avatar,level,streak,xp').ilike('nickname','%'+q+'%').order('xp',{ascending:false}).limit(10);
     r.innerHTML=(data||[]).map(p=>personRow(p,following)).join('')||`<p class="muted">${T('noOne')}</p>`;bindPeople(r,following)},300)};}
 
+
+// ================= STREAK CALENDAR =================
+const tzDay=d=>d.toLocaleDateString('en-CA',{timeZone:'Asia/Tashkent'});
+const addDays=(k,n)=>{const d=new Date(k+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=k=>new Date(k+'T12:00:00Z').getUTCDay();
+function streakInfo(cnt){const today=tzDay(new Date());let d=today;if((cnt[d]||0)<3)d=addDays(d,-1);let n=0,start=null,guard=0;
+  while(guard++<420){if((cnt[d]||0)>=3){n++;start=d}else if(dow(d)!==0)break;d=addDays(d,-1)}
+  const inRun=new Set();if(start){let x=start;while(x<=today){if((cnt[x]||0)>=3||dow(x)===0)inRun.add(x);x=addDays(x,1)}}
+  return {n,start,today,inRun,todayDone:(cnt[today]||0)>=3}}
+function streakCal(el,cnt,p){const si=streakInfo(cnt);
+  const fmt=k=>{const d=new Date(k+'T12:00:00Z');return lang=='uz'?`${d.getUTCDate()}-${T('mon'+d.getUTCMonth())}, ${d.getUTCFullYear()}`:d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})};
+  let ym=si.today.slice(0,7);const joined=tzDay(new Date(p.created_at));const first=(p.start_date||p.created_at||si.today).slice(0,7);
+  const draw=()=>{const [y,m]=ym.split('-').map(Number);const d1=`${ym}-01`;const days=new Date(Date.UTC(y,m,0)).getUTCDate();const off=(dow(d1)+6)%7;
+    let g='';for(let i=0;i<off;i++)g+='<i class="e"></i>';
+    for(let i=1;i<=days;i++){const k=`${ym}-${String(i).padStart(2,'0')}`;const v=cnt[k]||0;let c=k>si.today?'fu':v>=3?'ok':v>0?'pt':k<joined?'pre':dow(k)===0?'sun':k<si.today?'miss':'';
+      if(si.inRun.has(k))c+=' run';if(k===si.today)c+=' td';
+      g+=`<i class="${c}" title="${k}: ${v}">${v>=3?'🔥':''}<b>${i}</b></i>`}
+    el.innerHTML=`<div class="scal card"><div class="sch"><div><b class="big">🔥 ${si.n}</b> <span>${si.n==1?T('dayStreak1'):T('dayStreakN')}</span>
+        <small class="muted">${si.start?T('since')+' '+fmt(si.start):T('noStreak')}${si.n&&!si.todayDone&&dow(si.today)!==0?' · ⏳ '+T('todayLeft'):''}</small>
+        <small class="muted">🏅 ${T('best')}: ${p.best_streak} · ${T('memberSince')} ${fmt(p.created_at.slice(0,10))}</small></div></div>
+      <div class="scn"><button class="ib" id="scp" ${ym<=first?'disabled':''}>‹</button><b>${T('mon'+(m-1))} ${y}</b><button class="ib" id="scx" ${ym>=si.today.slice(0,7)?'disabled':''}>›</button></div>
+      <div class="scg">${[1,2,3,4,5,6,0].map(w=>`<u>${T('wd'+w)}</u>`).join('')}${g}</div>
+      <div class="scl"><span><i class="ok"></i>${T('lgDone')}</span><span><i class="pt"></i>${T('lgPart')}</span><span><i class="sun"></i>${T('lgSun')}</span></div></div>`;
+    el.querySelector('#scp').onclick=()=>{ym=addDays(d1,-1).slice(0,7);draw()};el.querySelector('#scx').onclick=()=>{ym=addDays(d1,days).slice(0,7);draw()}};
+  draw()}
+
 // ================= NEWS =================
 async function newsBadge(){const [n,a]=await Promise.all([sb.from('news').select('id').order('id',{ascending:false}).limit(1),sb.from('notifs').select('id').order('id',{ascending:false}).limit(1)]);
   const lastN=n.data&&n.data[0]?n.data[0].id:0,lastA=a.data&&a.data[0]?a.data[0].id:0;
@@ -504,12 +530,13 @@ async function openNews(which){bellTab=typeof which=='string'?which:(bellTab||(N
   if(bellTab=='act'&&act[0])ls.set('actSeen:'+me.id,String(act[0].id));
   const dot=x=>x?' <i class="dot"></i>':'';
   let h=`<h3>${ICON.bell} ${T('notifs')}</h3><div class="seg wide"><button data-bt="act" class="${bellTab=='act'?'on':''}">${T('activity')}${dot(NEWA&&bellTab!='act')}</button><button data-bt="news" class="${bellTab=='news'?'on':''}">${T('news')}${dot(NEWN&&bellTab!='news')}</button></div>`;
-  if(bellTab=='act')h+=act.map(x=>{const nm=`<b>${esc(x.a&&x.a.nickname)}</b>`;const txt=x.kind=='follow'?T('actFollow'):x.kind=='like'?T('actLike'):T('actComment');
+  if(bellTab=='act')h+=act.map(x=>{const nm=`<b>${esc(x.a&&x.a.nickname)}</b>`;if(x.kind=='streak')return `<button class="row act${x.id>seenA?' new':''}" data-ak="streak"><span class="av" style="width:40px;height:40px;font-size:22px;background:#FFE3B3">🔥</span><span class="nm"><span>${T('actStreak').replace('{n}',esc(x.snippet||''))}</span><small>${ago(x.created_at)}</small></span></button>`;
+      const txt=x.kind=='follow'?T('actFollow'):x.kind=='like'?T('actLike'):T('actComment');
       return `<button class="row act${x.id>seenA?' new':''}" data-ak="${x.kind}" data-au="${x.actor}" data-ap="${x.post_id||''}">${av(x.a&&x.a.avatar,40)}<span class="nm"><span>${x.kind=='follow'?'👤':x.kind=='like'?'❤️':'💬'} ${nm} ${txt}</span>${x.snippet?`<small>“${esc(x.snippet)}”</small>`:''}<small>${ago(x.created_at)}</small></span></button>`}).join('')||`<p class="muted">${T('noAct')}</p>`;
   else h+=data.map(n=>`<div class="news"><small class="muted">${new Date(n.created_at).toLocaleDateString()}</small><h4>${esc(n.title)}</h4><p>${esc(n.body)}</p>${isAdmin?`<button class="link" data-nd="${n.id}">${T('del')}</button>`:''}</div>`).join('')||`<p class="muted">${T('noNews')}</p>`;
   const s=sheet(h);newsBadge();
   s.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>openNews(b.dataset.bt));
-  s.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.ak=='follow')rProfile(b.dataset.au);else{go('community');setTimeout(()=>{const p=document.querySelector(`[data-p="${b.dataset.ap}"]`);if(p){p.scrollIntoView({block:'center'});p.classList.add('flash')}},900)}});
+  s.querySelectorAll('[data-ak]').forEach(b=>b.onclick=()=>{closeSheet();if(b.dataset.ak=='streak')go('today');else if(b.dataset.ak=='follow')rProfile(b.dataset.au);else{go('community');setTimeout(()=>{const p=document.querySelector(`[data-p="${b.dataset.ap}"]`);if(p){p.scrollIntoView({block:'center'});p.classList.add('flash')}},900)}});
   s.querySelectorAll('[data-nd]').forEach(b=>b.onclick=async()=>{if(!confirm(T('confirmDel')))return;const {error}=await sb.from('news').delete().eq('id',+b.dataset.nd);if(error)return err(error);openNews('news')});}
 
 // ================= TEACHER =================
